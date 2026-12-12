@@ -2177,13 +2177,13 @@ const esDestacadoCsv = ["y", "yes", "true", "si", "1"].includes(destacadoNorm);
       document.getElementById("cartBadge").textContent = qty;
       document.getElementById("cartSub").textContent = qty + (qty === 1 ? " artículo" : " artículos");
       document.getElementById("ordersCount").textContent = state.orders.length;
-
+      }
     function applyProductsData(products) {
       state.products = products;
       const cats = Array.from(new Set(products.map(p => p.categoria).filter(Boolean)));
       state.categories = ["Todo", ...cats];
       if (!state.categories.includes(state.category)) state.category = "Todo";
-
+      }
       document.getElementById("loadingState").style.display = "none";
       document.getElementById("sectionsContainer").classList.add("show");
 
