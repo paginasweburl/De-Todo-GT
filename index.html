@@ -1874,7 +1874,6 @@
   <script>
     const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRx3ojrG5rY2Y5z1AKmnPC7BxrPOB1RwkAxADoMwEWy3fGVF-TB-GWd5UE_WG_vpqTtonvs55ScwbK2/pub?gid=0&single=true&output=csv";
     const WA_PHONE = "50249778663";
-    const ADMIN_PIN = "De_TodoGT_AAAA";
     const STORAGE_KEYS = {
       cart: "detodogt_cart_v1",
       orders: "detodogt_orders_v1",
@@ -2107,6 +2106,8 @@
         let disponibilidadWeb = "";
         if (dispRaw.includes("bajopedido")) disponibilidadWeb = "Bajo pedido";
         else if (dispRaw.includes("proximamente")) disponibilidadWeb = "Próximamente";
+        const destacadoNorm = normKey(get(["Destacados", "Destacado", "Featured"]));
+const esDestacadoCsv = ["y", "yes", "true", "si", "1"].includes(destacadoNorm);
 
         return {
           codigo,
@@ -2118,6 +2119,7 @@
           img: fotos[0].url,
           fallbackImg,
           existencias,
+          esDestacadoCsv,
           estado,
           disponibilidadWeb,
           medidas: get(["Medidas", "Medida"]),
@@ -2219,21 +2221,20 @@
       }
     }
 
-    function isFeaturedCode(codigo) {
-      return Array.isArray(state.featured) && state.featured.includes(codigo);
-    }
+    function isFeaturedCode(codigo) { const prod = state.products.find(x => x.codigo === codigo); 
+if (prod && prod.esDestacadoCsv) return true; 
+return Array.isArray(state.featured) && state.featured.includes(codigo); }
 
     function toggleFeaturedByCode(codigo, event) {
       if (event) {
         event.stopPropagation();
         event.preventDefault();
       }
-      if (!state.adminUnlocked) return;
       const list = Array.isArray(state.featured) ? [...state.featured] : [];
       const idx = list.indexOf(codigo);
       if (idx === -1) {
         list.push(codigo);
-        showToast("Agregado a Destacados");
+        showToast("Guardar en tus Destacados");
       } else {
         list.splice(idx, 1);
         showToast("Quitado de Destacados");
