@@ -2369,7 +2369,7 @@ const starBtn = `<button type="button" class="card-star-btn ${starred ? "is-feat
       const featuredSection = document.getElementById("featuredSection");
       const catalogSection = document.getElementById("catalogSection");
 
-      const featuredList = state.products.filter(p => isFeaturedCode(p.codigo));
+      const featuredList = state.products.filter(p => isFeaturedCode(p.codigo) && !isOutOfStock(p));
       if (featuredList.length > 0) {
         featuredSection.classList.remove("hidden");
         document.getElementById("featuredCount").textContent = featuredList.length + (featuredList.length === 1 ? " producto" : " productos");
@@ -2377,9 +2377,9 @@ const starBtn = `<button type="button" class="card-star-btn ${starred ? "is-feat
       } else {
         featuredSection.classList.add("hidden");
       }
-
+const catalogSorted = [...state.products].sort((a, b) => Number(isOutOfStock(a)) - Number(isOutOfStock(b)));
       document.getElementById("catalogCount").textContent = state.products.length + (state.products.length === 1 ? " producto" : " productos");
-      document.getElementById("catalogGrid").innerHTML = state.products.map(p => buildProductCard(p, false)).join("");
+      document.getElementById("catalogGrid").innerHTML = catalogSorted.map(p => buildProductCard(p, false)).join("");
 
       if (hasFilters) {
         filteredSection.classList.remove("hidden");
@@ -2401,7 +2401,7 @@ const starBtn = `<button type="button" class="card-star-btn ${starred ? "is-feat
           const matchStock = !state.stockState || (state.stockState === "Agotado" ? isOutOfStock(p) : isAvailable(p));
           return matchQ && matchCat && matchWeb && matchStock;
         });
-
+list.sort((a, b) => Number(isOutOfStock(a)) - Number(isOutOfStock(b)));
         document.getElementById("filteredCount").textContent = list.length + (list.length === 1 ? " producto" : " productos");
         const fGrid = document.getElementById("filteredGrid");
         const empty = document.getElementById("emptyState");
