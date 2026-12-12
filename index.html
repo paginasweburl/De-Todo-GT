@@ -2329,7 +2329,7 @@ const starBtn = `<button type="button" class="card-star-btn ${starred ? "is-feat
 
     function renderFilters() {
       document.getElementById("categoryRow").innerHTML = state.categories.map(cat => `
-        <button type="button" class="cat-chip ${state.category === cat ? "active" : ""}" onclick="setCategory('${esc(cat)}')">
+        <button type="button" class="cat-chip ${(cat === "Todo" && (state.category === "Todo" || state.category === "Arreglos")) || state.category === cat ? "active" : ""}" onclick="setCategory('${esc(cat)}')">
           ${esc(cat)}
         </button>
       `).join("");
@@ -2340,6 +2340,8 @@ const starBtn = `<button type="button" class="card-star-btn ${starred ? "is-feat
       document.getElementById("pillAgot").classList.toggle("active-agot", state.stockState === "Agotado");
     const hideStock = state.webStatus === "Próximamente" || state.webStatus === "Bajo pedido" || state.category === "Arreglos";
 const stockRow = document.getElementById("stockRow");
+      const catRow = document.getElementById("categoryRow");
+if (catRow) catRow.style.display = hideStock ? "none" : "";
       const btnArr = document.getElementById("btnArreglos");
 if (btnArr) btnArr.classList.toggle("active-arr", state.category === "Arreglos");
 if (stockRow) stockRow.style.display = hideStock ? "none" : "";
