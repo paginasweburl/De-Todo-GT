@@ -1564,13 +1564,19 @@
 <!-- Fila 2: Próximamente | Bajo pedido -->
 <div class="pill-grid">
   <button id="pillProx" type="button" class="filter-pill" onclick="toggleWebStatus('Próximamente')">
-    <span>⏱</span><span>Próximamente</span>
+    <span>🕒</span><span>Próximamente</span>
   </button>
   <button id="pillBajo" type="button" class="filter-pill" onclick="toggleWebStatus('Bajo pedido')">
-    <span>◫</span><span>Bajo pedido</span>
+    <span>📦</span><span>Bajo pedido</span>
   </button>
 </div>
 
+      <!-- Fila 3: Arreglos (centrado) -->
+<div id="arreglosRow" style="display:flex; justify-content:center; margin-top:8px;">
+  <button id="btnArreglos" type="button" class="filter-pill" onclick="setCategory('Arreglos')">
+    <span>🎁</span><span>Arreglos</span>
+  </button>
+</div>
       <div id="clearFiltersWrap" class="clear-filters-wrap">
         <button type="button" class="clear-filters-btn" onclick="resetFilters()">Limpiar filtros</button>
       </div>
@@ -1602,6 +1608,8 @@
           <h2 id="filteredTitle" class="section-title is-filtered">Resultados</h2>
           <span id="filteredCount" class="section-count">0 productos</span>
         </div>
+        <div id="arreglosNotice" style="display:none; margin:10px 0; padding:10px 12px; border-radius:8px; background:#fff8eb; 
+border:1px solid #f0c36d;">🎁 Los arreglos requieren depósito inicial. Pregunte por WhatsApp para confirmar detalles y tiempos de entrega.</div>
         <div id="filteredGrid" class="product-grid"></div>
         <div id="emptyState" class="empty-state">
           <h3>Sin resultados</h3>
@@ -2327,6 +2335,8 @@ const starBtn = `<button type="button" class="card-star-btn ${starred ? "is-feat
       document.getElementById("pillAgot").classList.toggle("active-agot", state.stockState === "Agotado");
     const hideStock = state.webStatus === "Próximamente" || state.webStatus === "Bajo pedido" || state.category === "Arreglos";
 const stockRow = document.getElementById("stockRow");
+      const btnArr = document.getElementById("btnArreglos");
+if (btnArr) btnArr.classList.toggle("active-cat", state.category === "Arreglos");
 if (stockRow) stockRow.style.display = hideStock ? "none" : "";
 if (hideStock && state.stockState) state.stockState = "";
     }
@@ -2398,6 +2408,9 @@ const catalogSorted = [...state.products].sort((a, b) => Number(isOutOfStock(a))
         if (q) titleParts.push('"' + q + '"');
         document.getElementById("filteredTitle").textContent = titleParts.join(" · ");
 
+        const arrNotice = document.getElementById("arreglosNotice"); 
+if (arrNotice) arrNotice.style.display = state.category === "Arreglos" ? "" : "none";
+        
         const list = state.products.filter(p => {
           const matchQ = !q || p.nombre.toLowerCase().includes(q) || p.codigo.toLowerCase().includes(q) || p.categoria.toLowerCase().includes(q);
           const matchCat = state.category === "Todo" || p.categoria === state.category;
