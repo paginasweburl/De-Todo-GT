@@ -2423,9 +2423,24 @@ const catalogSorted = [...state.products].sort((a, b) => Number(isOutOfStock(a))
 
         const arrNotice = document.getElementById("arreglosNotice"); 
 if (arrNotice) arrNotice.style.display = state.category === "Arreglos" ? "" : "none";
-        
+        const searchEl = document.getElementById("searchInput");
+const rawQ = (searchEl ? searchEl.value : "").trim();
+const isSearching = rawQ.length >= 3;
+const q = isSearching ? rawQ.toLowerCase() : "";
+
+const filterStack = document.querySelector(".filter-stack");
+if (filterStack) {
+  Array.from(filterStack.children).forEach(el => {
+    if (!el.classList.contains("search-box")) {
+      el.style.display = isSearching ? "none" : "";
+    }
+  });
+}
+if (!isSearching) {
+  renderFilters();
+}
         const list = state.products.filter(p => {
-          const matchQ = !q || p.nombre.toLowerCase().includes(q) || p.codigo.toLowerCase().includes(q) || p.categoria.toLowerCase().includes(q);
+          const matchQ = !isSearching || p.nombre.toLowerCase().includes(q) || p.codigo.toLowerCase().includes(q);
           const matchCat = state.category === "Todo" || p.categoria === state.category;
           const matchWeb = !state.webStatus || p.disponibilidadWeb === state.webStatus;
           const matchStock = !state.stockState || (state.stockState === "Agotado" ? isOutOfStock(p) : isAvailable(p));
