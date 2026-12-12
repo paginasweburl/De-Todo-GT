@@ -1551,25 +1551,25 @@
 
       <div id="categoryRow" class="cat-row"></div>
 
-      <!-- Fila 1: Próximamente | Bajo pedido -->
-      <div class="pill-grid">
-        <button id="pillProx" type="button" class="filter-pill" onclick="toggleWebStatus('Próximamente')">
-          <span>🕒</span><span>Próximamente</span>
-        </button>
-        <button id="pillBajo" type="button" class="filter-pill" onclick="toggleWebStatus('Bajo pedido')">
-          <span>📦</span><span>Bajo pedido</span>
-        </button>
-      </div>
+     <!-- Fila 1: Disponible | Agotado -->
+<div id="stockRow" class="pill-grid">
+  <button id="pillDisp" type="button" class="filter-pill" onclick="toggleStockState('Disponible')">
+    <span>✓</span><span>Disponible</span>
+  </button>
+  <button id="pillAgot" type="button" class="filter-pill" onclick="toggleStockState('Agotado')">
+    <span>✕</span><span>Agotado</span>
+  </button>
+</div>
 
-      <!-- Fila 2: Disponible | Agotado -->
-      <div class="pill-grid">
-        <button id="pillDisp" type="button" class="filter-pill" onclick="toggleStockState('Disponible')">
-          <span>✓</span><span>Disponible</span>
-        </button>
-        <button id="pillAgot" type="button" class="filter-pill" onclick="toggleStockState('Agotado')">
-          <span>✕</span><span>Agotado</span>
-        </button>
-      </div>
+<!-- Fila 2: Próximamente | Bajo pedido -->
+<div class="pill-grid">
+  <button id="pillProx" type="button" class="filter-pill" onclick="toggleWebStatus('Próximamente')">
+    <span>⏱</span><span>Próximamente</span>
+  </button>
+  <button id="pillBajo" type="button" class="filter-pill" onclick="toggleWebStatus('Bajo pedido')">
+    <span>◫</span><span>Bajo pedido</span>
+  </button>
+</div>
 
       <div id="clearFiltersWrap" class="clear-filters-wrap">
         <button type="button" class="clear-filters-btn" onclick="resetFilters()">Limpiar filtros</button>
@@ -2325,6 +2325,10 @@ const starBtn = `<button type="button" class="card-star-btn ${starred ? "is-feat
       document.getElementById("pillBajo").classList.toggle("active-bajo", state.webStatus === "Bajo pedido");
       document.getElementById("pillDisp").classList.toggle("active-disp", state.stockState === "Disponible");
       document.getElementById("pillAgot").classList.toggle("active-agot", state.stockState === "Agotado");
+    const hideStock = state.webStatus === "Próximamente" || state.webStatus === "Bajo pedido" || state.category === "Arreglos";
+const stockRow = document.getElementById("stockRow");
+if (stockRow) stockRow.style.display = hideStock ? "none" : "";
+if (hideStock && state.stockState) state.stockState = "";
     }
 
     function setCategory(cat) {
