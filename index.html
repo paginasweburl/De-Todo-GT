@@ -2160,6 +2160,12 @@ const esDestacadoCsv = ["y", "yes", "true", "si", "1"].includes(destacadoNorm);
         const f = JSON.parse(localStorage.getItem(STORAGE_KEYS.featured) || "null");
         state.featured = Array.isArray(f) ? f : ["DTG-100", "DTG-101"];
       } catch { state.featured = ["DTG-100", "DTG-101"]; }
+     try {
+  const h = JSON.parse(localStorage.getItem(STORAGE_KEYS.hiddenFeatured) || "[]");
+  state.hiddenFeatured = Array.isArray(h) ? h : [];
+} catch {
+  state.hiddenFeatured = [];
+} 
       try {
         state.adminUnlocked = localStorage.getItem(STORAGE_KEYS.adminUnlocked) === "true";
       } catch { state.adminUnlocked = false; }
@@ -2170,6 +2176,7 @@ const esDestacadoCsv = ["y", "yes", "true", "si", "1"].includes(destacadoNorm);
         localStorage.setItem(STORAGE_KEYS.cart, JSON.stringify(state.cart));
         localStorage.setItem(STORAGE_KEYS.orders, JSON.stringify(state.orders));
         localStorage.setItem(STORAGE_KEYS.featured, JSON.stringify(state.featured));
+        localStorage.setItem(STORAGE_KEYS.hiddenFeatured, JSON.stringify(state.hiddenFeatured || []));
       } catch (e) {}
     }
 
@@ -2224,21 +2231,31 @@ const esDestacadoCsv = ["y", "yes", "true", "si", "1"].includes(destacadoNorm);
         event.stopPropagation();
         event.preventDefault();
       }
-      const list = Array.isArray(state.featured) ? [...state.featured] : [];
-      const idx = list.indexOf(codigo);
-      if (idx === -1) {
-        list.push(codigo);
-        showToast("Guardar en tus Destacados");
-      } else {
-        list.splice(idx, 1);
-        showToast("Quitado de Destacados");
-      }
-      state.featured = list;
+      if (!Array.isArray(state.featured)) state.featured = [];
+if (!Array.isArray(state.hiddenFeatured)) state.hiddenFeatured = [];
+
+const currentlyFeatured = isFeaturedCode(codigo);
+let msg = "";
+
+if (currentlyFeatured) {
+  state.featured = state.featured.filter((c) => c !== codigo);
+  if (!state.hiddenFeatured.includes(codigo)) {
+    state.hiddenFeatured.push(codigo);
+  }
+  msg = "Quitado de destacados en este dispositivo";
+} else {
+  state.hiddenFeatured = state.hiddenFeatured.filter((c) => c !== codigo);
+  if (!state.featured.includes(codigo)) {
+    state.featured.push(codigo);
+  }
+  msg = "Agregado a destacados en este dispositivo";
+}
       saveLocal();
       applyFilters();
       if (state.currentProduct && state.currentProduct.codigo === codigo) {
         updateModalStar();
       }
+      showToast(msg);
     }
 
     function toggleCurrentFeatured() {
