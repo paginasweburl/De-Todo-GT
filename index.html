@@ -2178,12 +2178,6 @@ const esDestacadoCsv = ["y", "yes", "true", "si", "1"].includes(destacadoNorm);
       document.getElementById("cartSub").textContent = qty + (qty === 1 ? " artículo" : " artículos");
       document.getElementById("ordersCount").textContent = state.orders.length;
 
-      const adminBtn = document.getElementById("adminFooterBtn");
-      const adminLabel = document.getElementById("adminFooterLabel");
-      adminBtn.classList.toggle("is-active", state.adminUnlocked);
-      adminLabel.textContent = state.adminUnlocked ? "Admin activo" : "Admin";
-    }
-
     function applyProductsData(products) {
       state.products = products;
       const cats = Array.from(new Set(products.map(p => p.categoria).filter(Boolean)));
