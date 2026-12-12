@@ -2336,7 +2336,7 @@ const starBtn = `<button type="button" class="card-star-btn ${starred ? "is-feat
     const hideStock = state.webStatus === "Próximamente" || state.webStatus === "Bajo pedido" || state.category === "Arreglos";
 const stockRow = document.getElementById("stockRow");
       const btnArr = document.getElementById("btnArreglos");
-if (btnArr) btnArr.classList.toggle("active-cat", state.category === "Arreglos");
+if (btnArr) btnArr.classList.toggle("active-prox", state.category === "Arreglos");
 if (stockRow) stockRow.style.display = hideStock ? "none" : "";
 if (hideStock && state.stockState) state.stockState = "";
     }
@@ -2349,6 +2349,7 @@ if (hideStock && state.stockState) state.stockState = "";
 
     function toggleWebStatus(st) {
       state.webStatus = state.webStatus === st ? "" : st;
+      if (state.category === "Arreglos") state.category = "Todo";
       renderFilters();
       applyFilters();
     }
