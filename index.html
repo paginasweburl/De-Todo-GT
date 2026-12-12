@@ -333,7 +333,12 @@
       gap: 6px;
       transition: all 0.18s;
     }
-
+    
+.filter-pill.active-arr {
+  background: #f3e8ff;
+  color: #6b21a8;
+  border-color: #9333ea;
+}
     .filter-pill.active-prox {
       background: #fef6e4;
       color: #92400e;
@@ -2336,16 +2341,21 @@ const starBtn = `<button type="button" class="card-star-btn ${starred ? "is-feat
     const hideStock = state.webStatus === "Próximamente" || state.webStatus === "Bajo pedido" || state.category === "Arreglos";
 const stockRow = document.getElementById("stockRow");
       const btnArr = document.getElementById("btnArreglos");
-if (btnArr) btnArr.classList.toggle("active-prox", state.category === "Arreglos");
+if (btnArr) btnArr.classList.toggle("active-arr", state.category === "Arreglos");
 if (stockRow) stockRow.style.display = hideStock ? "none" : "";
 if (hideStock && state.stockState) state.stockState = "";
     }
 
     function setCategory(cat) {
-      state.category = cat;
-      renderFilters();
-      applyFilters();
-    }
+  if (cat === "Arreglos") {
+    state.category = state.category === "Arreglos" ? "Todo" : "Arreglos";
+    state.webStatus = "";
+  } else {
+    state.category = cat;
+  }
+  renderFilters();
+  applyFilters();
+}
 
     function toggleWebStatus(st) {
       state.webStatus = state.webStatus === st ? "" : st;
