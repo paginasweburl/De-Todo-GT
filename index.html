@@ -1629,16 +1629,7 @@
       </section>
     </div>
 
-    <!-- FOOTER CON BOTÓN DISCRETO ADMIN -->
-    <footer class="site-footer">
-      <p>© De Todo.gt · Catálogo en línea</p>
-      <button id="adminFooterBtn" type="button" class="admin-footer-btn" onclick="openAdminEntry()">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-          <path d="M7 11V7a5 5 0 0110 0v4" />
-        </svg>
-        <span id="adminFooterLabel">Admin</span>
-      </button>
+   
     </footer>
   </main>
 
@@ -2278,9 +2269,7 @@ return Array.isArray(state.featured) && state.featured.includes(codigo); }
         topBadge = `<span class="card-top-badge badge-dest">⭐ Destacado</span>`;
       }
 
-      const starBtn = state.adminUnlocked
-        ? `<button type="button" class="card-star-btn ${starred ? "is-featured" : ""}" onclick="toggleFeaturedByCode('${esc(p.codigo)}', event)" aria-label="${starred ? "Quitar de Destacados" : "Agregar a Destacados"}">${starred ? "★" : "☆"}</button>`
-        : "";
+const starBtn = `<button type="button" class="card-star-btn ${starred ? "is-featured" : ""}" onclick="toggleFeaturedByCode('${esc(p.codigo)}', event)" aria-label="${starred ? "Quitar de Destacados" : "Agregar a Destacados"}">${starred ? "★" : "☆"}</button>`;
 
       const stockBadge = out
         ? `<span class="badge badge-agot">Agotado</span>`
