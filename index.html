@@ -1869,7 +1869,8 @@
       cart: "detodogt_cart_v1",
       orders: "detodogt_orders_v1",
       featured: "detodogt_featured",
-      adminUnlocked: "detodogt_admin_unlocked"
+      adminUnlocked: "detodogt_admin_unlocked",
+    hiddenFeatured: "detodogt_hidden_featured"  
     };
 
     const FALLBACK_SAMPLE = [
@@ -2205,9 +2206,18 @@ const esDestacadoCsv = ["y", "yes", "true", "si", "1"].includes(destacadoNorm);
       }
     }
 
-    function isFeaturedCode(codigo) { const prod = state.products.find(x => x.codigo === codigo); 
-if (prod && prod.esDestacadoCsv) return true; 
-return Array.isArray(state.featured) && state.featured.includes(codigo); }
+    function isFeaturedCode(codigo) {
+  if (Array.isArray(state.hiddenFeatured) && state.hiddenFeatured.includes(codigo)) {
+    return false;
+  }
+  if (Array.isArray(state.featured) && state.featured.includes(codigo)) {
+    return true;
+  }
+  const prod = Array.isArray(state.products)
+    ? state.products.find(p => p.codigo === codigo)
+    : null;
+  return Boolean(prod && prod.esDestacadoCsv);
+}
 
     function toggleFeaturedByCode(codigo, event) {
       if (event) {
