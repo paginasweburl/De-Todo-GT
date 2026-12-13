@@ -2820,7 +2820,10 @@
         }
 
         const list = visibleProducts.filter(p => {
-          const matchQ = !isSearching || p.nombre.toLowerCase().includes(q) || p.codigo.toLowerCase().includes(q);
+          const matchQ = !isSearching
+            || p.nombre.toLowerCase().includes(q)
+            || p.codigo.toLowerCase().includes(q)
+            || String(p.descripcion || "").toLowerCase().includes(q);
           const matchCat = state.category === "Todo"
             ? true
             : (state.category === "Arreglos" ? isArreglo(p) : p.categoria === state.category);
@@ -2926,8 +2929,8 @@
       }
 
       const descWrap = document.getElementById("mDescWrap");
-      if (p.descripcion) {
-        document.getElementById("mDesc").textContent = p.descripcion;
+      if (p.nombre) {
+        document.getElementById("mDesc").textContent = p.nombre;
         descWrap.style.display = "block";
       } else {
         descWrap.style.display = "none";
