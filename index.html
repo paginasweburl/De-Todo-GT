@@ -5,14 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>De Todo.gt · Catálogo en línea</title>
   <script>
-    /* Detección inicial de tema (evita parpadeo) */
+    /* Detección inicial de tema (por defecto oscuro, respeta cambio manual) */
     (function () {
       try {
         var saved = localStorage.getItem("detodogt_theme");
-        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-        var theme = (saved === "dark" || saved === "light") ? saved : (prefersDark ? "dark" : "light");
+        var theme = (saved === "dark" || saved === "light") ? saved : "dark";
         document.documentElement.setAttribute("data-theme", theme);
-      } catch (e) {}
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "dark");
+      }
     })();
   </script>
   <style>
@@ -759,6 +760,64 @@
       color: var(--muted);
       font-weight: 600;
       margin: -2px 0 2px;
+    }
+
+    /* BOTÓN ESTÁTICO "ACTUALIZA PARA NUEVAS NOVEDADES" */
+    .refresh-novedades-wrap {
+      display: flex;
+      justify-content: flex-start;
+      margin-top: -2px;
+    }
+
+    .refresh-novedades-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 800;
+      line-height: 1.2;
+      cursor: pointer;
+      user-select: none;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .refresh-novedades-btn:active {
+      transform: scale(0.95);
+      background: var(--surface-muted);
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+
+    .refresh-novedades-btn.is-loading {
+      opacity: 0.85;
+      border-color: var(--blue);
+      color: var(--blue);
+      cursor: wait;
+    }
+
+    .refresh-novedades-btn:disabled {
+      pointer-events: none;
+    }
+
+    .refresh-icon-svg {
+      width: 13px;
+      height: 13px;
+      flex-shrink: 0;
+    }
+
+    .refresh-novedades-btn.is-loading .refresh-icon-svg {
+      animation: detodo-spin 0.8s linear infinite;
+    }
+
+    @keyframes detodo-spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
     }
 
     /* PRODUCT GRID */
@@ -2051,14 +2110,9 @@
       </div>
 
       <div class="header-actions">
-        <button id="themeToggleBtn" type="button" class="theme-btn" onclick="toggleTheme()" aria-label="Cambiar a modo oscuro" title="Cambiar tema">
+        <button id="themeToggleBtn" type="button" class="theme-btn" onclick="toggleTheme()" aria-label="Cambiar a modo claro" title="Cambiar a modo claro">
           <span>Tema</span>
-          <span id="themeToggleIcon" class="theme-btn-icon" aria-hidden="true">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <circle cx="12" cy="12" r="10.5" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
-              <path d="M13.5 5.2a7 7 0 1 0 5.3 11.4 5.8 5.8 0 1 1-5.3-11.4Z" fill="#f8fafc"/>
-            </svg>
-          </span>
+          <span id="themeToggleIcon" class="theme-btn-icon" aria-hidden="true"></span>
         </button>
         <button type="button" class="orders-btn" onclick="openOrdersModal()">
           <span>Mis pedidos</span>
@@ -2130,7 +2184,7 @@
       <h3>No pudimos cargar el catálogo</h3>
       <p>Verifica tu conexión a internet e intenta nuevamente para ver los productos actualizados.</p>
       <div class="error-retry-actions">
-        <button type="button" class="btn-primary" onclick="loadInventory()">Reintentar</button>
+        <button type="button" class="btn-primary" onclick="loadInventory(false)">Reintentar</button>
       </div>
     </div>
 
@@ -2146,6 +2200,16 @@
         <div class="section-head">
           <h2 id="filteredTitle" class="section-title is-filtered">Resultados</h2>
           <span id="filteredCount" class="section-count">0 productos</span>
+        </div>
+
+        <div class="refresh-novedades-wrap">
+          <button type="button" class="refresh-novedades-btn" onclick="refreshNovedadesInPlace()">
+            <svg class="refresh-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <polyline points="21 3 21 9 15 9" />
+            </svg>
+            <span class="refresh-label">Actualiza para nuevas novedades</span>
+          </button>
         </div>
 
         <!-- Aviso morado de Arreglos -->
@@ -2164,7 +2228,7 @@
         </div>
       </section>
 
-      <!-- DESTACADOS -->
+      <!-- DESTACADOS (sin botón de actualizar) -->
       <section id="featuredSection" class="catalog-section">
         <p id="featuredStarLegend" class="star-legend">
           Toca la estrella para destacar o quitar productos en este teléfono.
@@ -2182,15 +2246,25 @@
           <h2 class="section-title">Catálogo completo</h2>
           <span id="catalogCount" class="section-count">0 productos</span>
         </div>
+
+        <div class="refresh-novedades-wrap">
+          <button type="button" class="refresh-novedades-btn" onclick="refreshNovedadesInPlace()">
+            <svg class="refresh-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <polyline points="21 3 21 9 15 9" />
+            </svg>
+            <span class="refresh-label">Actualiza para nuevas novedades</span>
+          </button>
+        </div>
+
         <div id="catalogGrid" class="product-grid"></div>
       </section>
     </div>
   </main>
 
-  <!-- PIE DE PÁGINA MINIMALISTA (estilo créditos) -->
+  <!-- PIE DE PÁGINA MINIMALISTA -->
   <footer class="container site-footer">
     © De Todo.gt · <a href="#" onclick="openWhatsAppFeedback(); return false;">Envíanos tu opinión</a>
-    <!-- Futuras redes sociales: agrega aquí los enlaces de "Visita nuestras redes sociales" (Facebook, Instagram, TikTok, etc.). -->
   </footer>
 
   <!-- 7. BOTONES FLOTANTES -->
@@ -2282,13 +2356,11 @@
           <div id="mMeasures" class="detail-box"></div>
         </div>
 
-        <!-- Muestra p.nombre: DESCRIPCIÓN en Arreglos y PRODUCTO en todos los demás -->
         <div id="mDescWrap" style="display:none;">
           <div id="mDescLabel" class="detail-label">PRODUCTO</div>
           <div id="mDesc" class="detail-box"></div>
         </div>
 
-        <!-- Solo para productos que NO son Arreglos: muestra p.descripcion si tiene texto -->
         <div id="mExtraDescWrap" style="display:none;">
           <div class="detail-label">DESCRIPCIÓN</div>
           <div id="mExtraDesc" class="detail-box"></div>
@@ -2420,7 +2492,6 @@
       orders: "detodogt_orders_v1",
       featured: "detodogt_featured",
       hiddenFeatured: "detodogt_hidden_featured",
-      adminUnlocked: "detodogt_admin_unlocked",
       theme: "detodogt_theme"
     };
 
@@ -2433,7 +2504,6 @@
       orders: [],
       featured: [],
       hiddenFeatured: [],
-      adminUnlocked: false,
       currentProduct: null,
       selectedSize: "",
       selectedQty: 1,
@@ -2441,8 +2511,6 @@
     };
 
     let lastInventoryFetchTs = 0;
-
-    const themeMedia = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 
     const MOON_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
       <circle cx="12" cy="12" r="10.5" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
@@ -2475,34 +2543,15 @@
     }
 
     function initTheme() {
-      let theme = "light";
+      let theme = "dark";
       try {
         const saved = localStorage.getItem(STORAGE_KEYS.theme);
         if (saved === "dark" || saved === "light") {
           theme = saved;
-        } else if (themeMedia && themeMedia.matches) {
-          theme = "dark";
         }
       } catch (e) {}
       document.documentElement.setAttribute("data-theme", theme);
       updateThemeUI(theme);
-
-      if (themeMedia) {
-        const onSystemChange = (e) => {
-          try {
-            const saved = localStorage.getItem(STORAGE_KEYS.theme);
-            if (saved === "dark" || saved === "light") return;
-          } catch (err) {}
-          const next = e.matches ? "dark" : "light";
-          document.documentElement.setAttribute("data-theme", next);
-          updateThemeUI(next);
-        };
-        if (themeMedia.addEventListener) {
-          themeMedia.addEventListener("change", onSystemChange);
-        } else if (themeMedia.addListener) {
-          themeMedia.addListener(onSystemChange);
-        }
-      }
     }
 
     function toggleTheme() {
@@ -2776,9 +2825,6 @@
         const h = JSON.parse(localStorage.getItem(STORAGE_KEYS.hiddenFeatured) || "[]");
         state.hiddenFeatured = Array.isArray(h) ? h : [];
       } catch (e) { state.hiddenFeatured = []; }
-      try {
-        state.adminUnlocked = localStorage.getItem(STORAGE_KEYS.adminUnlocked) === "true";
-      } catch (e) { state.adminUnlocked = false; }
     }
 
     function saveLocal() {
@@ -2800,7 +2846,8 @@
       if (ordersCount) ordersCount.textContent = state.orders.length;
     }
 
-    function applyProductsData(products) {
+    function applyProductsData(products, preserveScroll) {
+      const savedScrollY = preserveScroll ? window.scrollY : null;
       state.products = Array.isArray(products) ? products : [];
       const cats = Array.from(new Set(
         state.products
@@ -2818,13 +2865,41 @@
       if (sections) sections.classList.add("show");
 
       renderFilters();
-      applyFilters();
+      applyFilters({ skipAutoScroll: Boolean(preserveScroll) });
+
+      if (preserveScroll && typeof savedScrollY === "number") {
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: savedScrollY, behavior: "instant" });
+        });
+      }
     }
 
-    async function loadInventory(silent) {
+    function setRefreshButtonsLoading(isLoading) {
+      const btns = document.querySelectorAll(".refresh-novedades-btn");
+      btns.forEach(btn => {
+        btn.disabled = isLoading;
+        btn.classList.toggle("is-loading", isLoading);
+        const label = btn.querySelector(".refresh-label");
+        if (label) {
+          label.textContent = isLoading ? "Actualizando..." : "Actualiza para nuevas novedades";
+        }
+      });
+    }
+
+    function refreshNovedadesInPlace() {
+      const anyLoading = document.querySelector(".refresh-novedades-btn.is-loading");
+      if (anyLoading) return;
+      setRefreshButtonsLoading(true);
+      loadInventory(true, { manual: true, preserveScroll: true });
+    }
+
+    async function loadInventory(silent, opts) {
+      const isManual = Boolean(opts && opts.manual);
+      const preserveScroll = Boolean(opts && opts.preserveScroll);
       const errorCard = document.getElementById("errorRetryCard");
       const loading = document.getElementById("loadingState");
       const sections = document.getElementById("sectionsContainer");
+
       if (!silent) {
         if (errorCard) errorCard.classList.remove("show");
         if (loading) loading.style.display = "block";
@@ -2836,7 +2911,7 @@
       try {
         controller = typeof AbortController !== "undefined" ? new AbortController() : null;
         if (controller) {
-          timeoutId = setTimeout(() => controller.abort(), 20000);
+          timeoutId = setTimeout(() => controller.abort(), 12000);
         }
         const fetchOpts = { cache: "no-store" };
         if (controller) fetchOpts.signal = controller.signal;
@@ -2847,21 +2922,27 @@
         const products = mapObjectList(rowsToObjects(parseCSV(text)));
         if (!products.length) throw new Error("CSV vacío");
         lastInventoryFetchTs = Date.now();
-        applyProductsData(products);
+        applyProductsData(products, preserveScroll);
+        if (isManual) {
+          showToast("Catálogo actualizado");
+        }
       } catch (err) {
         if (!silent) {
           if (loading) loading.style.display = "none";
           if (sections) sections.classList.remove("show");
           if (errorCard) errorCard.classList.add("show");
+        } else if (isManual) {
+          showToast("No se pudo actualizar");
         }
       } finally {
         if (timeoutId) clearTimeout(timeoutId);
+        if (isManual) setRefreshButtonsLoading(false);
       }
     }
 
     function silentRefreshIfStale() {
       if (Date.now() - lastInventoryFetchTs > 15000) {
-        loadInventory(true);
+        loadInventory(true, { manual: false, preserveScroll: true });
       }
     }
 
@@ -2903,7 +2984,7 @@
         msg = "Agregado a destacados en este dispositivo";
       }
       saveLocal();
-      applyFilters();
+      applyFilters({ skipAutoScroll: true });
       if (state.currentProduct && state.currentProduct.codigo === codigo) {
         updateModalStar();
       }
@@ -3119,7 +3200,8 @@
       applyFilters();
     }
 
-    function applyFilters() {
+    function applyFilters(opts) {
+      const skipAutoScroll = Boolean(opts && opts.skipAutoScroll);
       try {
         const searchEl = document.getElementById("searchInput");
         const rawQ = (searchEl ? searchEl.value : "").trim();
@@ -3170,7 +3252,7 @@
           }
         }
 
-        if (isSearching && hasFilters) {
+        if (!skipAutoScroll && isSearching && hasFilters) {
           window.scrollTo({ top: 0, behavior: "smooth" });
         }
 
@@ -3436,9 +3518,6 @@
         }
       }
 
-      /* Regla de recuadros:
-         - Arreglos: DESCRIPCIÓN con p.nombre; oculta siempre p.descripcion.
-         - Demás: PRODUCTO con p.nombre y, si tiene p.descripcion, recuadro adicional DESCRIPCIÓN. */
       const mDescWrap = document.getElementById("mDescWrap");
       const mDescLabel = document.getElementById("mDescLabel");
       const mDesc = document.getElementById("mDesc");
@@ -3734,11 +3813,6 @@
       }
     }
 
-    function closeNameModal() {
-      const modal = document.getElementById("nameModal");
-      if (modal) modal.classList.remove("show");
-    }
-
     function confirmAndSendOrder() {
       const inp = document.getElementById("customerName");
       const name = (inp ? inp.value : "").trim();
@@ -3796,11 +3870,6 @@
 
     function openWhatsAppArreglo() {
       const msg = "Hola De Todo.gt, quiero consultar por un arreglo personalizado. (Adjunto mi foto de referencia para cotizar y confirmar detalles.)";
-      window.open("https://wa.me/" + WA_PHONE + "?text=" + encodeURIComponent(msg), "_blank", "noopener,noreferrer");
-    }
-
-    function openWhatsAppBajoPedido() {
-      const msg = "Hola De Todo.gt, quiero consultar por un artículo bajo pedido (plazo aproximado de 30 días con depósito anticipado).";
       window.open("https://wa.me/" + WA_PHONE + "?text=" + encodeURIComponent(msg), "_blank", "noopener,noreferrer");
     }
 
