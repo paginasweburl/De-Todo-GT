@@ -4,6 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>De Todo.gt · Catálogo en línea</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("detodogt_theme");
+        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        var theme = (saved === "dark" || saved === "light") ? saved : (prefersDark ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {}
+    })();
+  </script>
   <style>
     :root {
       --blue: #0066cc;
@@ -17,12 +27,31 @@
       --wa-dark: #1ebe5a;
       --bg: #f3f6fa;
       --card: #ffffff;
+      --surface-soft: #f8fafc;
+      --surface-muted: #f1f5f9;
       --text: #0f172a;
+      --text-secondary: #334155;
       --muted: #64748b;
       --border: #e2e8f0;
       --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
       --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.12);
       --shadow-lg: 0 18px 42px rgba(15, 23, 42, 0.24);
+    }
+
+    html[data-theme="dark"] {
+      --bg: #0b1120;
+      --card: #111827;
+      --surface-soft: #1e293b;
+      --surface-muted: #263348;
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --muted: #94a3b8;
+      --border: #334155;
+      --teal-soft: #0f2f2d;
+      --teal-border: #1d5e58;
+      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 8px 26px rgba(0, 0, 0, 0.5);
+      --shadow-lg: 0 18px 46px rgba(0, 0, 0, 0.65);
     }
 
     * {
@@ -38,6 +67,7 @@
       color: var(--text);
       overflow-x: hidden;
       line-height: 1.4;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
 
     body {
@@ -60,7 +90,7 @@
       position: sticky;
       top: 0;
       z-index: 40;
-      background: #fff;
+      background: var(--card);
       border-bottom: 1px solid var(--border);
     }
 
@@ -70,6 +100,44 @@
       justify-content: space-between;
       gap: 10px;
       padding: 10px 0;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .theme-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.2;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+    }
+
+    .theme-btn:active {
+      transform: scale(0.96);
+    }
+
+    .theme-btn-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
     }
 
     .brand {
@@ -86,7 +154,7 @@
       border-radius: 999px;
       overflow: hidden;
       border: 1px solid var(--border);
-      background: #f8fafc;
+      background: var(--surface-soft);
       flex-shrink: 0;
       display: flex;
       align-items: center;
@@ -142,7 +210,7 @@
       padding: 8px 12px;
       border-radius: 999px;
       border: 1px solid var(--border);
-      background: #f8fafc;
+      background: var(--surface-soft);
       color: var(--text);
       font-size: 12px;
       font-weight: 800;
@@ -152,7 +220,7 @@
     }
 
     .orders-btn:active {
-      background: #eef2f7;
+      background: var(--surface-muted);
     }
 
     .orders-count {
@@ -226,7 +294,7 @@
     /* 3. FILTER PANEL */
     .filter-panel {
       margin-top: 12px;
-      background: #fff;
+      background: var(--card);
       border-top: 1px solid var(--border);
       border-bottom: 1px solid var(--border);
       box-shadow: var(--shadow-sm);
@@ -259,7 +327,7 @@
       padding: 10px 36px 10px 36px;
       border-radius: 12px;
       border: 1px solid var(--border);
-      background: #f8fafc;
+      background: var(--surface-soft);
       font-size: 14px;
       color: var(--text);
       outline: none;
@@ -267,7 +335,7 @@
     }
 
     .search-input:focus {
-      background: #fff;
+      background: var(--card);
       border-color: var(--blue);
     }
 
@@ -280,8 +348,8 @@
       height: 24px;
       border: none;
       border-radius: 999px;
-      background: #e2e8f0;
-      color: #475569;
+      background: var(--surface-muted);
+      color: var(--text-secondary);
       font-size: 12px;
       font-weight: 800;
       cursor: pointer;
@@ -308,8 +376,8 @@
       padding: 6px 13px;
       border-radius: 999px;
       border: 1px solid var(--border);
-      background: #f8fafc;
-      color: #334155;
+      background: var(--surface-soft);
+      color: var(--text-secondary);
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
@@ -335,8 +403,8 @@
       padding: 8px 10px;
       border-radius: 12px;
       border: 1px solid var(--border);
-      background: #fff;
-      color: #334155;
+      background: var(--card);
+      color: var(--text-secondary);
       font-size: 12px;
       font-weight: 800;
       cursor: pointer;
@@ -452,7 +520,7 @@
       cursor: pointer;
       transition: transform 0.16s, box-shadow 0.16s;
       border: 1.5px dashed #cbd5e1;
-      background: #fff;
+      background: var(--card);
     }
 
     .consult-card:hover {
@@ -555,7 +623,7 @@
 
     .error-retry-card {
       display: none;
-      background: #fff;
+      background: var(--card);
       border: 1px solid var(--border);
       border-radius: 18px;
       padding: 28px 18px;
@@ -693,7 +761,7 @@
       position: relative;
       width: 100%;
       aspect-ratio: 1 / 1;
-      background: #f1f5f9;
+      background: var(--surface-muted);
       overflow: hidden;
     }
 
@@ -836,8 +904,8 @@
 
     .empty-state {
       display: none;
-      background: #fff;
-      border: 2px dashed #cbd5e1;
+      background: var(--card);
+      border: 2px dashed var(--border);
       border-radius: 18px;
       padding: 28px 16px;
       text-align: center;
@@ -877,7 +945,7 @@
       padding: 9px 14px;
       border-radius: 999px;
       border: 1px solid var(--blue);
-      background: #fff;
+      background: var(--card);
       color: var(--blue);
       font-size: 12px;
       font-weight: 800;
@@ -946,8 +1014,8 @@
       font-size: 9.5px;
       font-weight: 800;
       line-height: 1.15;
-      color: #0f172a;
-      background: rgba(255, 255, 255, 0.96);
+      color: var(--text);
+      background: var(--card);
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 3px 6px;
@@ -1040,7 +1108,7 @@
       width: 100%;
       max-width: 520px;
       max-height: 92vh;
-      background: #fff;
+      background: var(--card);
       border-radius: 24px 24px 0 0;
       display: flex;
       flex-direction: column;
@@ -1108,8 +1176,8 @@
       height: 34px;
       border: none;
       border-radius: 999px;
-      background: #f1f5f9;
-      color: #475569;
+      background: var(--surface-muted);
+      color: var(--text-secondary);
       font-size: 15px;
       font-weight: 800;
       display: inline-flex;
@@ -1123,7 +1191,7 @@
       height: 36px;
       border-radius: 999px;
       border: 1px solid var(--border);
-      background: #f8fafc;
+      background: var(--surface-soft);
       color: #94a3b8;
       font-size: 20px;
       line-height: 1;
@@ -1153,7 +1221,7 @@
     .modal-footer {
       padding: 12px 16px;
       border-top: 1px solid var(--border);
-      background: #f8fafc;
+      background: var(--surface-soft);
       display: flex;
       flex-direction: column;
       gap: 10px;
@@ -1164,7 +1232,7 @@
       position: relative;
       border-radius: 16px;
       border: 1px solid var(--border);
-      background: #f1f5f9;
+      background: var(--surface-muted);
       overflow: hidden;
       cursor: zoom-in;
       display: flex;
@@ -1176,7 +1244,7 @@
       width: 100%;
       height: 270px;
       object-fit: contain;
-      background: #f1f5f9;
+      background: var(--surface-muted);
       display: block;
     }
 
@@ -1209,8 +1277,8 @@
       padding: 7px 10px;
       border-radius: 10px;
       border: 1px solid var(--border);
-      background: #f8fafc;
-      color: #334155;
+      background: var(--surface-soft);
+      color: var(--text-secondary);
       font-size: 12px;
       font-weight: 800;
       cursor: pointer;
@@ -1256,7 +1324,8 @@
       padding: 9px 12px;
       border-radius: 12px;
       border: 1px solid var(--border);
-      background: #f8fafc;
+      background: var(--surface-soft);
+      color: var(--text);
       font-size: 13.5px;
       white-space: pre-line;
     }
@@ -1315,8 +1384,8 @@
       padding: 7px 14px;
       border-radius: 10px;
       border: 1px solid var(--border);
-      background: #f8fafc;
-      color: #334155;
+      background: var(--surface-soft);
+      color: var(--text-secondary);
       font-size: 12px;
       font-weight: 800;
       cursor: pointer;
@@ -1351,7 +1420,7 @@
       padding: 8px 12px;
       border-radius: 12px;
       border: 1px solid var(--border);
-      background: #f8fafc;
+      background: var(--surface-soft);
     }
 
     .detail-qty-label {
@@ -1364,7 +1433,7 @@
       display: inline-flex;
       align-items: center;
       border: 1px solid var(--border);
-      background: #fff;
+      background: var(--card);
       border-radius: 10px;
       overflow: hidden;
     }
@@ -1384,7 +1453,7 @@
     }
 
     .detail-qty-box button:active {
-      background: #f1f5f9;
+      background: var(--surface-muted);
     }
 
     .detail-qty-box span {
@@ -1561,7 +1630,7 @@
 
     /* CART & ORDERS ITEMS */
     .cart-item {
-      background: #f8fafc;
+      background: var(--surface-soft);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 10px;
@@ -1576,7 +1645,7 @@
       border-radius: 10px;
       overflow: hidden;
       border: 1px solid var(--border);
-      background: #fff;
+      background: var(--card);
       flex-shrink: 0;
     }
 
@@ -1624,7 +1693,8 @@
       display: inline-flex;
       align-items: center;
       border: 1px solid var(--border);
-      background: #fff;
+      background: var(--card);
+      color: var(--text);
       border-radius: 8px;
       overflow: hidden;
     }
@@ -1634,6 +1704,7 @@
       height: 26px;
       border: none;
       background: transparent;
+      color: var(--text);
       font-size: 14px;
       font-weight: 900;
       cursor: pointer;
@@ -1692,7 +1763,7 @@
     }
 
     .order-card {
-      background: #f8fafc;
+      background: var(--surface-soft);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 12px;
@@ -1714,7 +1785,7 @@
     .order-items {
       padding-left: 16px;
       font-size: 12px;
-      color: #475569;
+      color: var(--text-secondary);
     }
 
     .order-total {
@@ -1730,7 +1801,9 @@
       width: 100%;
       padding: 10px 12px;
       border-radius: 12px;
-      border: 1px solid #cbd5e1;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
       font-size: 14px;
       outline: none;
     }
@@ -1765,6 +1838,115 @@
     }
 
     .toast.show { display: block; }
+
+    /* DARK MODE CONTRAST OVERRIDES */
+    html[data-theme="dark"] .notice-card {
+      color: #ccfbf1;
+    }
+    html[data-theme="dark"] .arreglos-deposit-card,
+    html[data-theme="dark"] .detail-alert-arr {
+      background: #2e1065;
+      border-color: #7e22ce;
+      color: #f3e8ff;
+    }
+    html[data-theme="dark"] .detail-alert-bajo {
+      color: #ccfbf1;
+    }
+    html[data-theme="dark"] .detail-alert-prox {
+      background: #451a03;
+      border-color: #d97706;
+      color: #fef3c7;
+    }
+    html[data-theme="dark"] .detail-alert-agot {
+      background: #450a0a;
+      border-color: #dc2626;
+      color: #fee2e2;
+    }
+    html[data-theme="dark"] .consult-card.is-arreglo {
+      background: #22103f;
+      border-color: #a855f7;
+    }
+    html[data-theme="dark"] .consult-card.is-arreglo .consult-card-top {
+      background: linear-gradient(145deg, #2e1065 0%, #3b0764 100%);
+      color: #f3e8ff;
+    }
+    html[data-theme="dark"] .consult-card.is-bajo {
+      background: #1e1b4b;
+      border-color: #6366f1;
+    }
+    html[data-theme="dark"] .consult-card.is-bajo .consult-card-top {
+      background: linear-gradient(145deg, #1e1b4b 0%, #312e81 100%);
+      color: #e0e7ff;
+    }
+    html[data-theme="dark"] .consult-card.is-prox {
+      background: #3b1d06;
+      border-color: #f59e0b;
+    }
+    html[data-theme="dark"] .consult-card.is-prox .consult-card-top {
+      background: linear-gradient(145deg, #451a03 0%, #78350f 100%);
+      color: #fef3c7;
+    }
+    html[data-theme="dark"] .badge-disp {
+      background: #052e16;
+      color: #86efac;
+      border-color: #166534;
+    }
+    html[data-theme="dark"] .badge-agot {
+      background: #450a0a;
+      color: #fca5a5;
+      border-color: #991b1b;
+    }
+    html[data-theme="dark"] .badge-prox {
+      background: #451a03;
+      color: #fcd34d;
+      border-color: #b45309;
+    }
+    html[data-theme="dark"] .badge-bajo {
+      background: #1e1b4b;
+      color: #a5b4fc;
+      border-color: #4338ca;
+    }
+    html[data-theme="dark"] .badge-dest {
+      background: #451a03;
+      color: #fde68a;
+      border-color: #d97706;
+    }
+    html[data-theme="dark"] .badge-arr {
+      background: #3b0764;
+      color: #e9d5ff;
+      border-color: #9333ea;
+    }
+    html[data-theme="dark"] .card-star-btn {
+      background: rgba(15, 23, 42, 0.88);
+      border-color: rgba(148, 163, 184, 0.35);
+      color: #94a3b8;
+    }
+    html[data-theme="dark"] .card-star-btn.is-featured,
+    html[data-theme="dark"] .modal-star-btn.is-featured {
+      background: #451a03;
+      border-color: #f59e0b;
+      color: #fbbf24;
+    }
+    html[data-theme="dark"] .filter-pill.active-arr {
+      background: #3b0764;
+      color: #f3e8ff;
+      border-color: #a855f7;
+    }
+    html[data-theme="dark"] .filter-pill.active-prox {
+      background: #451a03;
+      color: #fef3c7;
+      border-color: #f59e0b;
+    }
+    html[data-theme="dark"] .filter-pill.active-bajo {
+      background: #1e1b4b;
+      color: #e0e7ff;
+      border-color: #818cf8;
+    }
+    html[data-theme="dark"] .toast {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid var(--border);
+    }
   </style>
 </head>
 <body>
@@ -1783,10 +1965,21 @@
         </div>
       </div>
 
-      <button type="button" class="orders-btn" onclick="openOrdersModal()">
-        <span>Mis pedidos</span>
-        <span id="ordersCount" class="orders-count">0</span>
-      </button>
+      <div class="header-actions">
+        <button id="themeToggleBtn" type="button" class="theme-btn" onclick="toggleTheme()" aria-label="Cambiar a modo oscuro" title="Cambiar tema">
+          <span>Tema</span>
+          <span id="themeToggleIcon" class="theme-btn-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="12" cy="12" r="10.5" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
+              <path d="M13.5 5.2a7 7 0 1 0 5.3 11.4 5.8 5.8 0 1 1-5.3-11.4Z" fill="#f8fafc"/>
+            </svg>
+          </span>
+        </button>
+        <button type="button" class="orders-btn" onclick="openOrdersModal()">
+          <span>Mis pedidos</span>
+          <span id="ordersCount" class="orders-count">0</span>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -1998,10 +2191,16 @@
           <div id="mMeasures" class="detail-box"></div>
         </div>
 
-        <!-- Mantiene el título DESCRIPCIÓN pero muestra la columna Producto (p.nombre) -->
+        <!-- Muestra p.nombre (columna Producto): etiqueta DESCRIPCIÓN en Arreglos y PRODUCTO en lo demás -->
         <div id="mDescWrap" style="display:none;">
-          <div class="detail-label">DESCRIPCIÓN</div>
+          <div id="mDescLabel" class="detail-label">PRODUCTO</div>
           <div id="mDesc" class="detail-box"></div>
+        </div>
+
+        <!-- Solo para productos que NO son Arreglos: muestra p.descripcion si tiene texto -->
+        <div id="mExtraDescWrap" style="display:none;">
+          <div class="detail-label">DESCRIPCIÓN</div>
+          <div id="mExtraDesc" class="detail-box"></div>
         </div>
 
         <div id="mQtyWrap" class="detail-qty-row">
@@ -2088,11 +2287,11 @@
         <button type="button" class="icon-circle-btn" onclick="closeNameModal()" aria-label="Cerrar">✕</button>
       </div>
       <div class="modal-body">
-        <p style="font-size:12.5px;color:#475569;">Escribe tu nombre para incluirlo en el pedido de WhatsApp y guardarlo en <strong>Mis pedidos</strong>.</p>
+        <p style="font-size:12.5px;color:var(--muted);">Escribe tu nombre para incluirlo en el pedido de WhatsApp y guardarlo en <strong>Mis pedidos</strong>.</p>
         <input id="customerName" class="input-field" type="text" placeholder="Ej. María López" />
         <p id="nameError" class="error-text">Por favor ingresa tu nombre.</p>
         <div style="display:flex;gap:8px;">
-          <button type="button" class="btn-block" style="background:#f1f5f9;color:#334155;" onclick="closeNameModal()">Cancelar</button>
+          <button type="button" class="btn-block" style="background:var(--surface-muted);color:var(--text-secondary);" onclick="closeNameModal()">Cancelar</button>
           <button type="button" class="btn-block" style="background:var(--green);color:#fff;" onclick="confirmAndSendOrder()">Enviar</button>
         </div>
       </div>
@@ -2127,7 +2326,8 @@
       orders: "detodogt_orders_v1",
       featured: "detodogt_featured",
       hiddenFeatured: "detodogt_hidden_featured",
-      adminUnlocked: "detodogt_admin_unlocked"
+      adminUnlocked: "detodogt_admin_unlocked",
+      theme: "detodogt_theme"
     };
 
     const state = {
@@ -2145,6 +2345,82 @@
       selectedQty: 1,
       activePhotoIdx: 0
     };
+
+    let lastInventoryFetchTs = 0;
+
+    const themeMedia = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+
+    const MOON_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="12" cy="12" r="10.5" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
+      <path d="M13.5 5.2a7 7 0 1 0 5.3 11.4 5.8 5.8 0 1 1-5.3-11.4Z" fill="#f8fafc"/>
+    </svg>`;
+
+    const SUN_SVG = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="12" cy="12" r="5" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.2"/>
+      <g stroke="#fbbf24" stroke-width="2" stroke-linecap="round">
+        <line x1="12" y1="2.5" x2="12" y2="4.5"/>
+        <line x1="12" y1="19.5" x2="12" y2="21.5"/>
+        <line x1="2.5" y1="12" x2="4.5" y2="12"/>
+        <line x1="19.5" y1="12" x2="21.5" y2="12"/>
+        <line x1="5.3" y1="5.3" x2="6.7" y2="6.7"/>
+        <line x1="17.3" y1="17.3" x2="18.7" y2="18.7"/>
+        <line x1="18.7" y1="5.3" x2="17.3" y2="6.7"/>
+        <line x1="6.7" y1="17.3" x2="5.3" y2="18.7"/>
+      </g>
+    </svg>`;
+
+    function updateThemeUI(theme) {
+      const icon = document.getElementById("themeToggleIcon");
+      const btn = document.getElementById("themeToggleBtn");
+      const isDark = theme === "dark";
+      if (icon) icon.innerHTML = isDark ? SUN_SVG : MOON_SVG;
+      if (btn) {
+        btn.setAttribute("aria-label", isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro");
+        btn.title = isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro";
+      }
+    }
+
+    function initTheme() {
+      let theme = "light";
+      try {
+        const saved = localStorage.getItem(STORAGE_KEYS.theme);
+        if (saved === "dark" || saved === "light") {
+          theme = saved;
+        } else if (themeMedia && themeMedia.matches) {
+          theme = "dark";
+        }
+      } catch (e) {}
+      document.documentElement.setAttribute("data-theme", theme);
+      updateThemeUI(theme);
+
+      if (themeMedia) {
+        const onSystemChange = (e) => {
+          try {
+            const saved = localStorage.getItem(STORAGE_KEYS.theme);
+            if (saved === "dark" || saved === "light") return;
+          } catch (err) {}
+          const next = e.matches ? "dark" : "light";
+          document.documentElement.setAttribute("data-theme", next);
+          updateThemeUI(next);
+        };
+        if (themeMedia.addEventListener) {
+          themeMedia.addEventListener("change", onSystemChange);
+        } else if (themeMedia.addListener) {
+          themeMedia.addListener(onSystemChange);
+        }
+      }
+    }
+
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+      const next = current === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      try {
+        localStorage.setItem(STORAGE_KEYS.theme, next);
+      } catch (e) {}
+      updateThemeUI(next);
+      showToast(next === "dark" ? "Modo oscuro activado" : "Modo claro activado");
+    }
 
     function normKey(str) {
       return String(str || "")
@@ -2435,13 +2711,15 @@
       applyFilters();
     }
 
-    async function loadInventory() {
+    async function loadInventory(silent) {
       const errorCard = document.getElementById("errorRetryCard");
       const loading = document.getElementById("loadingState");
       const sections = document.getElementById("sectionsContainer");
-      if (errorCard) errorCard.classList.remove("show");
-      if (loading) loading.style.display = "block";
-      if (sections) sections.classList.remove("show");
+      if (!silent) {
+        if (errorCard) errorCard.classList.remove("show");
+        if (loading) loading.style.display = "block";
+        if (sections) sections.classList.remove("show");
+      }
 
       let controller = null;
       let timeoutId = null;
@@ -2458,12 +2736,21 @@
         const text = await res.text();
         const products = mapObjectList(rowsToObjects(parseCSV(text)));
         if (!products.length) throw new Error("CSV vacío");
+        lastInventoryFetchTs = Date.now();
         applyProductsData(products);
       } catch (err) {
-        if (loading) loading.style.display = "none";
-        if (errorCard) errorCard.classList.add("show");
+        if (!silent) {
+          if (loading) loading.style.display = "none";
+          if (errorCard) errorCard.classList.add("show");
+        }
       } finally {
         if (timeoutId) clearTimeout(timeoutId);
+      }
+    }
+
+    function silentRefreshIfStale() {
+      if (Date.now() - lastInventoryFetchTs > 5000) {
+        loadInventory(true);
       }
     }
 
@@ -2891,11 +3178,25 @@
       }
 
       const descWrap = document.getElementById("mDescWrap");
+      const descLabel = document.getElementById("mDescLabel");
       if (p.nombre) {
+        if (descLabel) descLabel.textContent = isArr ? "DESCRIPCIÓN" : "PRODUCTO";
         document.getElementById("mDesc").textContent = p.nombre;
         descWrap.style.display = "block";
       } else {
         descWrap.style.display = "none";
+      }
+
+      const extraDescWrap = document.getElementById("mExtraDescWrap");
+      const extraDescEl = document.getElementById("mExtraDesc");
+      if (extraDescWrap && extraDescEl) {
+        if (!isArr && p.descripcion && String(p.descripcion).trim() !== "") {
+          extraDescEl.textContent = p.descripcion;
+          extraDescWrap.style.display = "block";
+        } else {
+          extraDescEl.textContent = "";
+          extraDescWrap.style.display = "none";
+        }
       }
 
       document.getElementById("mActionsNormal").style.display = out ? "none" : "flex";
@@ -3119,7 +3420,7 @@
       const box = document.getElementById("cartItems");
       const btn = document.getElementById("btnSendCart");
       if (!state.cart.length) {
-        box.innerHTML = `<div style="text-align:center;padding:30px 10px;color:#64748b;font-size:13px;">Tu carrito está vacío.</div>`;
+        box.innerHTML = `<div style="text-align:center;padding:30px 10px;color:var(--muted);font-size:13px;">Tu carrito está vacío.</div>`;
         document.getElementById("cartTotal").textContent = "Q0.00";
         btn.disabled = true;
         return;
@@ -3237,7 +3538,7 @@
       const box = document.getElementById("ordersList");
       const btnClear = document.getElementById("btnClearOrders");
       if (!state.orders.length) {
-        box.innerHTML = `<div style="text-align:center;padding:30px 10px;color:#64748b;font-size:13px;">Aún no tienes pedidos guardados en este dispositivo.</div>`;
+        box.innerHTML = `<div style="text-align:center;padding:30px 10px;color:var(--muted);font-size:13px;">Aún no tienes pedidos guardados en este dispositivo.</div>`;
         btnClear.style.display = "none";
       } else {
         btnClear.style.display = "block";
@@ -3280,11 +3581,24 @@
       if (fabStack) fabStack.classList.toggle("is-compact", window.scrollY > 280);
     }, { passive: true });
 
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        silentRefreshIfStale();
+      }
+    });
+
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted) {
+        silentRefreshIfStale();
+      }
+    });
+
     window.addEventListener("DOMContentLoaded", () => {
       try {
+        initTheme();
         loadLocal();
         updateBadges();
-        loadInventory();
+        loadInventory(false);
       } catch (e) {
         const loading = document.getElementById("loadingState");
         const errorCard = document.getElementById("errorRetryCard");
