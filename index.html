@@ -1137,6 +1137,24 @@
 
     .modal-backdrop.show { display: flex; }
 
+    #nameModal.is-keyboard-open {
+      align-items: flex-start;
+      padding-top: 24px;
+      padding-bottom: 16px;
+      overflow-y: auto;
+      height: 100dvh;
+    }
+
+    @media (max-width: 640px) {
+      #nameModal.show {
+        align-items: flex-start;
+        padding-top: 24px;
+        padding-bottom: 16px;
+        overflow-y: auto;
+        height: 100dvh;
+      }
+    }
+
     @media (min-width: 640px) {
       .modal-backdrop {
         align-items: center;
@@ -3668,8 +3686,52 @@
       const modal = document.getElementById("nameModal");
       if (err) err.classList.remove("show");
       if (inp) inp.value = "";
-      if (modal) modal.classList.add("show");
+      if (modal) {
+        modal.classList.add("show");
+        modal.scrollTop = 0;
+      }
       if (inp) setTimeout(() => inp.focus(), 100);
+    }
+
+    function closeNameModal() {
+      const modal = document.getElementById("nameModal");
+      if (modal) {
+        modal.classList.remove("show");
+        modal.classList.remove("is-keyboard-open");
+      }
+    }
+
+    function setupNameModalKeyboardFix() {
+      const inp = document.getElementById("customerName");
+      const modal = document.getElementById("nameModal");
+      if (!inp || !modal) return;
+
+      const alignTop = () => {
+        if (!modal.classList.contains("show")) return;
+        modal.classList.add("is-keyboard-open");
+        modal.scrollTop = 0;
+      };
+
+      inp.addEventListener("focus", alignTop);
+      inp.addEventListener("blur", () => {
+        setTimeout(() => {
+          if (document.activeElement !== inp) {
+            modal.classList.remove("is-keyboard-open");
+          }
+        }, 120);
+      });
+
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", () => {
+          if (!modal.classList.contains("show")) return;
+          const kbOpen = window.visualViewport.height < window.innerHeight - 100;
+          if (kbOpen || document.activeElement === inp) {
+            alignTop();
+          } else {
+            modal.classList.remove("is-keyboard-open");
+          }
+        });
+      }
     }
 
     function closeNameModal() {
@@ -3823,6 +3885,7 @@
         initTheme();
         loadLocal();
         updateBadges();
+        setupNameModalKeyboardFix();
         loadInventory(false);
       } catch (e) {
         const loading = document.getElementById("loadingState");
