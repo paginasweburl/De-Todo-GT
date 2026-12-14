@@ -8,10 +8,6 @@
     /* Detección inicial de tema (por defecto oscuro, respeta cambio manual) */
     (function () {
       try {
-        if ("scrollRestoration" in history) {
-          history.scrollRestoration = "manual";
-        }
-        window.scrollTo(0, 0);
         var saved = localStorage.getItem("detodogt_theme");
         var theme = (saved === "dark" || saved === "light") ? saved : "dark";
         document.documentElement.setAttribute("data-theme", theme);
@@ -171,17 +167,19 @@
       border-radius: 999px;
       overflow: hidden;
       border: 1px solid var(--border);
-      background: var(--surface-soft);
+      background: #ffffff;
       flex-shrink: 0;
       display: flex;
       align-items: center;
       justify-content: center;
+      padding: 2px;
     }
 
     .brand-logo-wrap img {
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
+      object-position: center;
       display: block;
     }
 
@@ -193,7 +191,7 @@
       font-weight: 900;
       font-size: 13px;
       letter-spacing: -0.02em;
-      display: flex;
+      display: none;
       align-items: center;
       justify-content: center;
     }
@@ -2450,19 +2448,19 @@
   <div id="nameModal" class="modal-backdrop center">
     <div class="modal-sheet small">
       <div class="modal-header">
-        <h3 class="modal-title">Tu nombre</h3>
+        <h3 id="nameModalTitle" class="modal-title">Tu nombre</h3>
         <button type="button" class="icon-circle-btn" onclick="closeNameModal()" aria-label="Cerrar">✕</button>
       </div>
       <div class="modal-body">
-        <p style="font-size:12.5px;color:var(--muted);">Escribe tu nombre para incluirlo en el pedido de WhatsApp y guardarlo en <strong>Mis pedidos</strong>.</p>
+        <p id="nameModalDesc" style="font-size:12.5px;color:var(--muted);">Escribe tu nombre para incluirlo en el pedido de WhatsApp y guardarlo en <strong>Mis pedidos</strong>.</p>
         <form role="search" autocomplete="off" onsubmit="event.preventDefault(); confirmAndSendOrder();">
           <input id="customerName" class="input-field" type="search" name="customer_name" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" data-lpignore="true" data-form-type="other" placeholder="Ej. María López" />
         </form>
-        <p style="font-size:clamp(12px, 3.3vw, 13.5px);color:var(--muted);white-space:nowrap;text-align:center;margin-top:-4px;margin-bottom:-2px;overflow:hidden;text-overflow:ellipsis;">Revisa siempre tu pedido antes de confirmar.</p>
+        <p id="nameModalHint" style="font-size:clamp(12px, 3.3vw, 13.5px);color:var(--muted);text-align:center;margin-top:-4px;margin-bottom:-2px;">Revisa siempre tu pedido antes de confirmar.</p>
         <p id="nameError" class="error-text">Por favor ingresa tu nombre.</p>
         <div style="display:flex;gap:8px;">
           <button type="button" class="btn-block" style="background:var(--surface-muted);color:var(--text-secondary);" onclick="closeNameModal()">Cancelar</button>
-          <button type="button" class="btn-block" style="background:var(--green);color:#fff;" onclick="confirmAndSendOrder()">Enviar</button>
+          <button id="nameModalSubmitBtn" type="button" class="btn-block" style="background:var(--green);color:#fff;" onclick="confirmAndSendOrder()">Enviar</button>
         </div>
       </div>
     </div>
@@ -2515,6 +2513,7 @@
     };
 
     let lastInventoryFetchTs = 0;
+    let pendingWaAction = null;
 
     const MOON_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
       <circle cx="12" cy="12" r="10.5" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
@@ -2613,92 +2612,6 @@
         <text x="200" y="346" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="700" fill="#64748b">De Todo.gt</text>
       </svg>`;
       return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-    }
-
-    function getFallbackCatalog() {
-      const sampleRows = [
-        {
-          codigo: "DTG-100",
-          categoria: "Ropa",
-          nombre: "Camiseta Básica Algodón",
-          precio: 85,
-          tallas: ["S", "M", "L", "XL"],
-          existencias: 8,
-          esDestacadoCsv: true,
-          estado: "Disponible",
-          disponibilidadWeb: "",
-          medidas: "Corte unisex estándar",
-          descripcion: "S: Ajuste slim / M: Ajuste regular / L: Ajuste holgado / XL: Ajuste extra holgado"
-        },
-        {
-          codigo: "DTG-101",
-          categoria: "Hogar",
-          nombre: "Termo Acero Inoxidable 1L",
-          precio: 145,
-          tallas: [],
-          existencias: 5,
-          esDestacadoCsv: true,
-          estado: "Disponible",
-          disponibilidadWeb: "",
-          medidas: "28 cm alto x 8.5 cm diámetro",
-          descripcion: "Conserva bebidas frías o calientes"
-        },
-        {
-          codigo: "DTG-102",
-          categoria: "Arreglos",
-          nombre: "Arreglo Especial Cumpleaños",
-          precio: 220,
-          tallas: [],
-          existencias: null,
-          esDestacadoCsv: false,
-          estado: "",
-          disponibilidadWeb: "Arreglos",
-          medidas: "35 cm x 25 cm",
-          descripcion: "Diseño personalizable con globos y detalles"
-        },
-        {
-          codigo: "DTG-103",
-          categoria: "Accesorios",
-          nombre: "Mochila Ejecutiva Impermeable",
-          precio: 195,
-          tallas: [],
-          existencias: null,
-          esDestacadoCsv: false,
-          estado: "",
-          disponibilidadWeb: "Próximamente",
-          medidas: "44 cm x 30 cm x 15 cm",
-          descripcion: "Compartimento acolchado para laptop de 15.6 pulgadas"
-        },
-        {
-          codigo: "DTG-104",
-          categoria: "Electrónica",
-          nombre: "Bocina Portátil Bluetooth",
-          precio: 260,
-          tallas: [],
-          existencias: null,
-          esDestacadoCsv: false,
-          estado: "",
-          disponibilidadWeb: "Bajo pedido",
-          medidas: "18 cm x 7.5 cm",
-          descripcion: "Batería recargable y resistencia a salpicaduras"
-        }
-      ];
-
-      return sampleRows.map(item => {
-        const imgFrente = svgPlaceholder(item.nombre.slice(0, 14).toUpperCase(), item.codigo + " · F");
-        const imgEspalda = svgPlaceholder("ESPALDA", item.codigo);
-        const imgDetalle = svgPlaceholder("DETALLE", item.codigo);
-        return {
-          ...item,
-          fotos: [
-            { label: "Frente", url: imgFrente },
-            { label: "Espalda", url: imgEspalda },
-            { label: "Detalle", url: imgDetalle }
-          ],
-          img: imgFrente,
-          fallbackImg: imgFrente
-        };
-      });
     }
 
     function convertImageUrl(raw) {
@@ -3017,16 +2930,12 @@
           showToast("Catálogo actualizado");
         }
       } catch (err) {
-        const fallbackList = getFallbackCatalog();
         if (!silent) {
-          lastInventoryFetchTs = Date.now();
-          applyProductsData(fallbackList, preserveScroll);
-          showToast("Mostrando catálogo de demostración");
+          if (loading) loading.style.display = "none";
+          if (sections) sections.classList.remove("show");
+          if (errorCard) errorCard.classList.add("show");
         } else if (isManual) {
-          if (!state.products.length) {
-            applyProductsData(fallbackList, preserveScroll);
-          }
-          showToast("Sin conexión externa · Catálogo de muestra activo");
+          showToast("No se pudo actualizar");
         }
       } finally {
         if (timeoutId) clearTimeout(timeoutId);
@@ -3859,8 +3768,24 @@
       totalEl.textContent = formatQ(total);
     }
 
-    function openNameModal() {
-      if (!state.cart.length) return;
+    function openNameModal(waOptions) {
+      const isWa = Boolean(waOptions && waOptions.message);
+      if (!isWa && !state.cart.length) return;
+      pendingWaAction = isWa ? waOptions : null;
+
+      const titleEl = document.getElementById("nameModalTitle");
+      const descEl = document.getElementById("nameModalDesc");
+      const hintEl = document.getElementById("nameModalHint");
+      const submitBtn = document.getElementById("nameModalSubmitBtn");
+      if (titleEl) titleEl.textContent = isWa ? (waOptions.title || "Escríbenos por WhatsApp") : "Tu nombre";
+      if (descEl) descEl.innerHTML = isWa
+        ? (waOptions.desc || "Escribe tu nombre para enviarnos tu consulta por WhatsApp.")
+        : "Escribe tu nombre para incluirlo en el pedido de WhatsApp y guardarlo en <strong>Mis pedidos</strong>.";
+      if (hintEl) hintEl.textContent = isWa
+        ? (waOptions.hint || "Te responderemos con gusto por WhatsApp.")
+        : "Revisa siempre tu pedido antes de confirmar.";
+      if (submitBtn) submitBtn.textContent = isWa ? "Ir a WhatsApp" : "Enviar";
+
       const err = document.getElementById("nameError");
       const inp = document.getElementById("customerName");
       const modal = document.getElementById("nameModal");
@@ -3880,6 +3805,7 @@
         modal.classList.remove("show");
         modal.classList.remove("is-keyboard-open");
       }
+      pendingWaAction = null;
     }
 
     function setupNameModalKeyboardFix() {
@@ -3923,6 +3849,14 @@
         if (err) err.classList.add("show");
         return;
       }
+      if (pendingWaAction && pendingWaAction.message) {
+        const msg = pendingWaAction.message.includes("{NOMBRE}")
+          ? pendingWaAction.message.replace("{NOMBRE}", name)
+          : `Hola De Todo.gt, soy *${name}* y quisiera consultar sobre su catálogo en línea.`;
+        closeNameModal();
+        window.open("https://wa.me/" + WA_PHONE + "?text=" + encodeURIComponent(msg), "_blank", "noopener,noreferrer");
+        return;
+      }
       const total = state.cart.reduce((s, i) => s + i.precio * i.qty, 0);
       const lines = state.cart.map(i => {
         const sub = i.precio * i.qty;
@@ -3957,27 +3891,42 @@
       const p = state.currentProduct;
       if (!p) return openWhatsAppGeneral();
       let msg = "";
+      let hint = "Te responderemos con gusto por WhatsApp.";
       if (isOut) {
-        msg = `Hola De Todo.gt, vi que *${p.nombre}* [${p.codigo}] aparece como agotado. ¿Podrían confirmar si volverá a estar disponible?`;
+        msg = `Hola De Todo.gt, soy *{NOMBRE}*. Vi que *${p.nombre}* [${p.codigo}] aparece como agotado. ¿Podrían confirmar si volverá a estar disponible?`;
       } else if (isArreglo(p)) {
-        msg = `Hola De Todo.gt, quisiera consultar sobre el arreglo *${p.nombre}* [${p.codigo}] (${formatQ(p.precio)}). Adjunto mi foto de referencia para confirmar detalles.`;
+        msg = `Hola De Todo.gt, soy *{NOMBRE}* y quisiera consultar sobre el arreglo *${p.nombre}* [${p.codigo}] (${formatQ(p.precio)}). Adjunto mi foto de referencia para confirmar detalles.`;
+        hint = "Recuerda adjuntar tu foto de referencia en WhatsApp.";
       } else {
         const tag = getSpecialTag(p);
         const tagStr = tag ? " — " + tag : "";
         const talla = state.selectedSize ? " · Talla " + state.selectedSize : "";
-        msg = `Hola De Todo.gt, quisiera consultar sobre *${p.nombre}* [${p.codigo}]${tagStr}${talla} (${formatQ(p.precio)}).`;
+        msg = `Hola De Todo.gt, soy *{NOMBRE}* y quisiera consultar sobre *${p.nombre}* [${p.codigo}]${tagStr}${talla} (${formatQ(p.precio)}).`;
       }
-      window.open("https://wa.me/" + WA_PHONE + "?text=" + encodeURIComponent(msg), "_blank", "noopener,noreferrer");
+      openNameModal({
+        title: "Consultar por WhatsApp",
+        desc: `Escribe tu nombre para consultar sobre <strong>${esc(p.nombre)}</strong> por WhatsApp.`,
+        hint,
+        message: msg
+      });
     }
 
     function openWhatsAppArreglo() {
-      const msg = "Hola De Todo.gt, quiero consultar por un arreglo personalizado. (Adjunto mi foto de referencia para cotizar y confirmar detalles.)";
-      window.open("https://wa.me/" + WA_PHONE + "?text=" + encodeURIComponent(msg), "_blank", "noopener,noreferrer");
+      openNameModal({
+        title: "Consultar arreglo",
+        desc: "Escribe tu nombre para enviar tu consulta de arreglo personalizado por WhatsApp.",
+        hint: "Recuerda adjuntar tu foto de referencia en WhatsApp.",
+        message: "Hola De Todo.gt, soy *{NOMBRE}* y quiero consultar por un arreglo personalizado. (Adjunto mi foto de referencia para cotizar y confirmar detalles.)"
+      });
     }
 
     function openWhatsAppGeneral() {
-      const msg = "Hola De Todo.gt, quisiera hacer una consulta sobre su catálogo en línea.";
-      window.open("https://wa.me/" + WA_PHONE + "?text=" + encodeURIComponent(msg), "_blank", "noopener,noreferrer");
+      openNameModal({
+        title: "Escríbenos por WhatsApp",
+        desc: "Escribe tu nombre para enviarnos tu consulta hacia <strong>De Todo.gt</strong>.",
+        hint: "Si buscas un arreglo, recuerda adjuntar tu foto de referencia.",
+        message: "Hola De Todo.gt, soy *{NOMBRE}* y quisiera hacer una consulta sobre su catálogo en línea."
+      });
     }
 
     function openWhatsAppFeedback() {
