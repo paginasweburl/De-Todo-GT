@@ -1128,12 +1128,13 @@
       const featuredList = visibleProducts.filter(p => isFeaturedCode(p.codigo));
 
       if (featuredSection) {
-        if (featuredList.length > 0) {
+        if (!hasFilters && featuredList.length > 0) {
           featuredSection.classList.remove("hidden");
           document.getElementById("featuredCount").textContent = featuredList.length + (featuredList.length === 1 ? " producto" : " productos");
           document.getElementById("featuredGrid").innerHTML = featuredList.map(p => buildProductCard(p, true)).join("");
         } else featuredSection.classList.add("hidden");
       }
+      if (catalogSection) catalogSection.classList.remove("hidden");
       document.getElementById("catalogCount").textContent = visibleProducts.length + (visibleProducts.length === 1 ? " producto" : " productos");
       document.getElementById("catalogGrid").innerHTML = visibleProducts.map(p => buildProductCard(p, false)).join("");
       document.getElementById("featuredStarLegend").style.display = hasFilters ? "none" : "block";
@@ -1141,7 +1142,8 @@
       const arrNotice = document.getElementById("arreglosNotice");
       if (hasFilters && filteredSection) {
         filteredSection.classList.remove("hidden");
-        filteredSection.style.order = "1"; featuredSection.style.order = "2"; catalogSection.style.order = "3";
+        filteredSection.style.order = "1";
+        if (catalogSection) catalogSection.style.order = "2";
         const parts = [];
         if (state.category !== "Todo") parts.push(state.category);
         if (state.webStatus) parts.push(state.webStatus);
@@ -1427,43 +1429,15 @@
     function closeOrdersModal() { document.getElementById("ordersModal").classList.remove("show"); }
     function clearOrders() { state.orders = []; saveLocal(); updateBadges(); openOrdersModal(); showToast("Historial limpiado"); }
 
-    /* ESCALERA DEL BOTÓN ATRÁS (PASOS EXACTOS Y REPETIBLES) */
-    let _backGuardActive = false;
-
-    function getHasActiveFilters() {
-      const searchEl = document.getElementById("searchInput");
-      const isSearching = (searchEl ? searchEl.value : "").trim().length >= 3;
-      return state.category !== "Todo" || Boolean(state.webStatus) || isSearching;
-    }
-
-    function hasAnyOpenWindow() {
-      return ["lightboxModal", "productWaModal", "nameModal", "productModal", "cartModal", "ordersModal"].some(id => {
-        const el = document.getElementById(id);
-        return el && el.classList.contains("show");
-      });
-    }
-
+    /* BOTÓN ATRÁS — SOLO CIERRE DE DETALLE / VENTANAS (SIN ESCALONES DE FILTROS NI SCROLL) */
     function pushBackState(step) {
       try {
-        history.pushState({ detodoStep: step || "nav", t: Date.now() }, "");
-        _backGuardActive = true;
+        history.pushState({ detodoModal: step || "modal", t: Date.now() }, "");
       } catch (e) {}
     }
 
-    function armGuardIfNeeded() {
-      const needGuard = hasAnyOpenWindow() || getHasActiveFilters() || window.scrollY > 40;
-      if (needGuard) {
-        pushBackState("guard");
-      } else {
-        _backGuardActive = false;
-      }
-    }
-
     function syncBackGuard() {
-      const needGuard = hasAnyOpenWindow() || getHasActiveFilters() || window.scrollY > 40;
-      if (needGuard && !_backGuardActive) {
-        pushBackState("guard");
-      }
+      // No se arman escalones de filtros ni de desplazamiento.
     }
 
     function closeOpenWindow() {
@@ -1482,74 +1456,18 @@
       return false;
     }
 
-    function getFilterBarScrollTop() {
-      const panel = document.getElementById("filterPanel");
-      const header = document.querySelector(".site-header");
-      if (!panel) return 0;
-      const h = header && header.classList.contains("is-fixed") ? header.offsetHeight : 0;
-      return Math.max(0, panel.getBoundingClientRect().top + window.pageYOffset - h);
-    }
-
-    function scrollToFiltersTop() {
-      const targetTop = getFilterBarScrollTop();
-      window.scrollTo({ top: targetTop, behavior: "auto" });
-    }
-
-    function isScrolledPastFilters() {
-      const filterTop = getFilterBarScrollTop();
-      return window.scrollY > filterTop + 20;
-    }
-
     window.addEventListener("popstate", () => {
-      // Escalón 1 — Cerrar ventana/detalle/submenú WhatsApp abierta
+      // Si hay una ventana abierta (detalle de producto, foto ampliada, WhatsApp/nombre, carrito o pedidos), se cierra y regresa al catálogo.
       if (closeOpenWindow()) {
-        setTimeout(armGuardIfNeeded, 30);
         return;
       }
-
-      const hasFilters = getHasActiveFilters();
-      const pastFilters = isScrolledPastFilters();
-      const isDown = window.scrollY > 40;
-
-      // Escalón 2 — Subir al inicio de los filtros (sin borrar el filtro, aun pasando catálogo completo)
-      if (hasFilters && pastFilters) {
-        scrollToFiltersTop();
-        pushBackState("filter-top");
-        return;
-      }
-
-      // Escalón 3 — Quitar el filtro activo (si ya estás arriba en los filtros)
-      if (hasFilters && !pastFilters) {
-        resetFilters();
-        setTimeout(armGuardIfNeeded, 60);
-        return;
-      }
-
-      // Escalón 4 — Subir al inicio de la página (si navegabas abajo sin filtros, repetible)
-      if (!hasFilters && isDown) {
-        window.scrollTo({ top: 0, behavior: "auto" });
-        pushBackState("top-rearmed");
-        return;
-      }
-
-      // Último escalón — Salida normal sin avisos de OK / Cancelar
-      _backGuardActive = false;
+      // Si no hay ventanas abiertas, se deja pasar la salida normal del navegador sin atrapar ni saltar.
     });
 
-    let _scrollRearmTimer = null;
     window.addEventListener("scroll", () => {
       const ft = document.getElementById("fabTop"), fs = document.getElementById("fabStack");
       if (ft) ft.classList.toggle("show", window.scrollY > 220);
       if (fs) fs.classList.toggle("is-compact", window.scrollY > 280);
-      if (window.scrollY > 60 && !_backGuardActive) {
-        pushBackState("scroll");
-      }
-      clearTimeout(_scrollRearmTimer);
-      _scrollRearmTimer = setTimeout(() => {
-        if (window.scrollY > 60 || getHasActiveFilters() || hasAnyOpenWindow()) {
-          syncBackGuard();
-        }
-      }, 150);
     }, { passive: true });
 
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") silentRefreshIfStale(); });
@@ -1557,7 +1475,7 @@
 
     window.addEventListener("DOMContentLoaded", () => {
       try {
-        if ("scrollRestoration" in history) { history.scrollRestoration = "manual"; } window.scrollTo(0, 0); initTheme(); loadLocal(); updateBadges(); setupNameModalKeyboardFix(); pushBackState("init"); loadInventory(false);
+        if ("scrollRestoration" in history) { history.scrollRestoration = "manual"; } window.scrollTo(0, 0); initTheme(); loadLocal(); updateBadges(); setupNameModalKeyboardFix(); loadInventory(false);
       } catch (e) {
         document.getElementById("loadingState").style.display = "none";
         document.getElementById("sectionsContainer").classList.remove("show");
