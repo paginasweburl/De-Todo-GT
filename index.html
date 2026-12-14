@@ -1429,30 +1429,25 @@
     function closeOrdersModal() { document.getElementById("ordersModal").classList.remove("show"); }
     function clearOrders() { state.orders = []; saveLocal(); updateBadges(); openOrdersModal(); showToast("Historial limpiado"); }
 
-    /* BOTÓN ATRÁS — SOLO CIERRE DE DETALLE / VENTANAS (SIN ESCALONES DE FILTROS NI SCROLL) */
+    /* BOTÓN ATRÁS — SOLO DETALLE DE PRODUCTO Y SUBMENÚ WHATSAPP (RESTO SALE DE INMEDIATO) */
     function pushBackState(step) {
+      if (step !== "product" && step !== "lightbox" && step !== "whatsapp") return;
       try {
-        history.pushState({ detodoModal: step || "modal", t: Date.now() }, "");
+        history.pushState({ detodoBack: step, t: Date.now() }, "");
       } catch (e) {}
     }
 
     function syncBackGuard() {
-      // No se arman escalones de filtros ni de desplazamiento.
+      // Sin escalones ni guardias en filtros, carrito, pedidos o scroll.
     }
 
     function closeOpenWindow() {
       const lb = document.getElementById("lightboxModal");
       if (lb && lb.classList.contains("show")) { closeLightbox(); return true; }
-      const pwa = document.getElementById("productWaModal");
-      if (pwa && pwa.classList.contains("show")) { closeProductWaModal(); return true; }
       const nm = document.getElementById("nameModal");
       if (nm && nm.classList.contains("show")) { closeNameModal(); return true; }
       const pm = document.getElementById("productModal");
       if (pm && pm.classList.contains("show")) { closeProductModal(); return true; }
-      const cm = document.getElementById("cartModal");
-      if (cm && cm.classList.contains("show")) { closeCartModal(); return true; }
-      const om = document.getElementById("ordersModal");
-      if (om && om.classList.contains("show")) { closeOrdersModal(); return true; }
       return false;
     }
 
