@@ -8,6 +8,10 @@
     /* Detección inicial de tema (por defecto oscuro, respeta cambio manual) */
     (function () {
       try {
+        if ("scrollRestoration" in history) {
+          history.scrollRestoration = "manual";
+        }
+        window.scrollTo(0, 0);
         var saved = localStorage.getItem("detodogt_theme");
         var theme = (saved === "dark" || saved === "light") ? saved : "dark";
         document.documentElement.setAttribute("data-theme", theme);
@@ -3562,12 +3566,13 @@
         pushBackState("product");
         const modalBody = modal.querySelector(".modal-body");
         if (modalBody) {
-          const scrollToBottom = () => {
+          const jumpToBottom = () => {
             modalBody.scrollTop = modalBody.scrollHeight;
           };
+          jumpToBottom();
           requestAnimationFrame(() => {
-            scrollToBottom();
-            setTimeout(scrollToBottom, 120);
+            jumpToBottom();
+            setTimeout(jumpToBottom, 120);
           });
         }
       }
@@ -3575,7 +3580,11 @@
 
     function closeProductModal() {
       const modal = document.getElementById("productModal");
-      if (modal) modal.classList.remove("show");
+      if (modal) {
+        const modalBody = modal.querySelector(".modal-body");
+        if (modalBody) modalBody.scrollTop = 0;
+        modal.classList.remove("show");
+      }
     }
 
     /* LIGHTBOX */
@@ -3905,7 +3914,7 @@
       }
       openNameModal({
         title: "Consultar por WhatsApp",
-        desc: `Escribe tu nombre para consultar sobre <strong>${esc(p.nombre)}</strong> por WhatsApp.`,
+        desc: `Escribe tu nombre para consultar por el producto "${esc(p.nombre)}" por WhatsApp.`,
         hint,
         message: msg
       });
