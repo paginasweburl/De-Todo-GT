@@ -1196,7 +1196,11 @@
       padding: 16px;
     }
 
-    .modal-backdrop.show { display: flex; }
+    .modal-backdrop.show {
+      display: flex;
+      touch-action: pan-y;
+      overscroll-behavior: contain;
+    }
 
     #nameModal.is-keyboard-open {
       align-items: flex-start;
@@ -1251,6 +1255,8 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
+      flex-shrink: 0;
+      background: var(--card);
     }
 
     .modal-head-info {
@@ -1633,12 +1639,16 @@
       inset: 0;
       z-index: 90;
       background: rgba(0, 0, 0, 0.95);
-      display: none;
+      display: none !important;
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
       padding: 14px;
       user-select: none;
+    }
+
+    .lightbox.show {
+      display: flex !important;
     }
 
     .lightbox.show { display: flex; }
@@ -2173,12 +2183,6 @@
 
   <!-- CONTENIDO PRINCIPAL -->
   <main class="container main-content">
-
-    <!-- 4. LEYENDA DE 30 DÍAS (solo en vista Todo sin filtros) -->
-    <div id="notice30Days" class="notice-card">
-      <span class="notice-icon">📦</span>
-      <p>Los artículos bajo pedido se manejan en un plazo de 30 días y requieren un depósito anticipado. Pregunte por WhatsApp para confirmar su pedido y tiempo de entrega.</p>
-    </div>
 
     <!-- Tarjeta visual amigable de error / reintento -->
     <div id="errorRetryCard" class="error-retry-card">
@@ -3259,11 +3263,6 @@
           window.scrollTo({ top: 0, behavior: "smooth" });
         }
 
-        const notice30 = document.getElementById("notice30Days");
-        if (notice30) {
-          notice30.style.display = state.webStatus === "Bajo pedido" ? "flex" : "none";
-        }
-
         const filteredSection = document.getElementById("filteredSection");
         const featuredSection = document.getElementById("featuredSection");
         const catalogSection = document.getElementById("catalogSection");
@@ -3562,13 +3561,9 @@
         pushBackState("product");
         const modalBody = modal.querySelector(".modal-body");
         if (modalBody) {
-          const jumpToBottom = () => {
-            modalBody.scrollTop = modalBody.scrollHeight;
-          };
-          jumpToBottom();
+          modalBody.scrollTop = 0;
           requestAnimationFrame(() => {
-            jumpToBottom();
-            setTimeout(jumpToBottom, 120);
+            modalBody.scrollTop = 0;
           });
         }
       }
