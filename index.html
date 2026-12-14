@@ -1480,21 +1480,22 @@
       return false;
     }
 
-    function scrollToFiltersTop() {
+    function getFilterBarScrollTop() {
       const panel = document.getElementById("filterPanel");
       const header = document.querySelector(".site-header");
-      if (!panel) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+      if (!panel) return 0;
       const h = header && header.classList.contains("is-fixed") ? header.offsetHeight : 0;
-      window.scrollTo({ top: Math.max(0, panel.getBoundingClientRect().top + window.pageYOffset - h), behavior: "smooth" });
+      return Math.max(0, panel.getBoundingClientRect().top + window.pageYOffset - h);
+    }
+
+    function scrollToFiltersTop() {
+      const targetTop = getFilterBarScrollTop();
+      window.scrollTo({ top: targetTop, behavior: "auto" });
     }
 
     function isScrolledPastFilters() {
-      const panel = document.getElementById("filterPanel");
-      if (!panel) return window.scrollY > 80;
-      const header = document.querySelector(".site-header");
-      const h = header && header.classList.contains("is-fixed") ? header.offsetHeight : 0;
-      const top = Math.max(0, panel.getBoundingClientRect().top + window.pageYOffset - h);
-      return window.scrollY > top + 16;
+      const filterTop = getFilterBarScrollTop();
+      return window.scrollY > filterTop + 20;
     }
 
     window.addEventListener("popstate", () => {
@@ -1511,7 +1512,7 @@
       // Escalón 2 — Subir al inicio de los filtros (sin borrar el filtro, aun pasando catálogo completo)
       if (hasFilters && pastFilters) {
         scrollToFiltersTop();
-        setTimeout(() => pushBackState("filter-top"), 60);
+        pushBackState("filter-top");
         return;
       }
 
@@ -1524,11 +1525,8 @@
 
       // Escalón 4 — Subir al inicio de la página (si navegabas abajo sin filtros, repetible)
       if (!hasFilters && isDown) {
-        window.scrollTo({ top: 0, behavior: "smooth" });
-        setTimeout(() => {
-          _backGuardActive = false;
-          syncBackGuard();
-        }, 350);
+        window.scrollTo({ top: 0, behavior: "auto" });
+        pushBackState("top-rearmed");
         return;
       }
 
