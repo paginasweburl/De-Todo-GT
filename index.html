@@ -7,6 +7,8 @@
   <script>
     (function () {
       try {
+        if ("scrollRestoration" in history) { history.scrollRestoration = "manual"; }
+        window.scrollTo(0, 0);
         var saved = localStorage.getItem("detodogt_theme");
         var theme = (saved === "dark" || saved === "light") ? saved : "dark";
         document.documentElement.setAttribute("data-theme", theme);
@@ -1555,7 +1557,7 @@
 
     window.addEventListener("DOMContentLoaded", () => {
       try {
-        initTheme(); loadLocal(); updateBadges(); setupNameModalKeyboardFix(); pushBackState("init"); loadInventory(false);
+        if ("scrollRestoration" in history) { history.scrollRestoration = "manual"; } window.scrollTo(0, 0); initTheme(); loadLocal(); updateBadges(); setupNameModalKeyboardFix(); pushBackState("init"); loadInventory(false);
       } catch (e) {
         document.getElementById("loadingState").style.display = "none";
         document.getElementById("sectionsContainer").classList.remove("show");
