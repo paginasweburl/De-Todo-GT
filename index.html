@@ -72,22 +72,15 @@
       transition: background-color 0.2s ease, color 0.2s ease;
     }
 
+    body {
+      padding-bottom: 110px;
+    }
+
+    /* Bloqueo limpio solo con overflow (sin position: fixed en body) */
     html.modal-open,
     body.modal-open {
       overflow: hidden !important;
-      height: 100% !important;
       overscroll-behavior: none !important;
-    }
-
-    body.modal-open {
-      position: fixed !important;
-      left: 0 !important;
-      right: 0 !important;
-      width: 100% !important;
-    }
-
-    body {
-      padding-bottom: 110px;
     }
 
     button, input {
@@ -518,30 +511,6 @@
       display: flex;
       flex-direction: column;
       gap: 16px;
-    }
-
-    /* 4. 30-DAY NOTICE */
-    .notice-card {
-      border-radius: 14px;
-      border: 1px solid var(--teal-border);
-      border-left: 4px solid var(--teal);
-      background: var(--teal-soft);
-      color: #134e4a;
-      padding: 12px 14px;
-      font-size: 12.5px;
-      font-weight: 600;
-      line-height: 1.45;
-      box-shadow: var(--shadow-sm);
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-    }
-
-    .notice-icon {
-      flex-shrink: 0;
-      margin-top: 1px;
-      font-size: 15px;
-      line-height: 1;
     }
 
     /* ARREGLOS NOTICE ABOVE GRID */
@@ -1213,7 +1182,7 @@
     .modal-backdrop.show {
       display: flex;
       touch-action: none;
-      overscroll-behavior: none;
+      overscroll-behavior: contain;
     }
 
     #nameModal.is-keyboard-open {
@@ -1242,6 +1211,7 @@
     }
 
     .modal-sheet {
+      position: relative;
       width: 100%;
       max-width: 520px;
       max-height: 92vh;
@@ -1271,6 +1241,7 @@
       gap: 10px;
       flex-shrink: 0;
       background: var(--card);
+      z-index: 2;
     }
 
     .modal-head-info {
@@ -1360,6 +1331,41 @@
       flex: 1;
     }
 
+    /* Botón flotante dentro del detalle del producto */
+    .modal-scroll-hint {
+      position: absolute;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%) translateY(12px);
+      z-index: 10;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--blue);
+      background: var(--card);
+      color: var(--blue);
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+      box-shadow: var(--shadow-md);
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    .modal-scroll-hint.show {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .modal-scroll-hint:active {
+      transform: translateX(-50%) scale(0.96);
+    }
+
     .modal-footer {
       padding: 12px 16px;
       border-top: 1px solid var(--border);
@@ -1377,10 +1383,10 @@
       background: var(--surface-muted);
       overflow: hidden;
       cursor: zoom-in;
-      touch-action: manipulation;
       display: flex;
       align-items: center;
       justify-content: center;
+      touch-action: manipulation;
     }
 
     .detail-img-box img {
@@ -1665,11 +1671,7 @@
       user-select: none;
     }
 
-    .lightbox.show {
-      display: flex !important;
-    }
-
-    .lightbox.show { display: flex; }
+    .lightbox.show { display: flex !important; }
 
     .lb-top {
       width: 100%;
@@ -2014,9 +2016,6 @@
     }
 
     /* DARK MODE CONTRAST OVERRIDES */
-    html[data-theme="dark"] .notice-card {
-      color: #ccfbf1;
-    }
     html[data-theme="dark"] .arreglos-deposit-card,
     html[data-theme="dark"] .detail-alert-arr {
       background: #2e1065;
@@ -2330,7 +2329,7 @@
         </div>
       </div>
 
-      <div class="modal-body">
+      <div class="modal-body" id="productModalBody">
         <div>
           <div class="detail-img-box" onclick="openLightbox()" role="button" tabindex="0" aria-label="Ampliar foto" onkeydown="if(event.key==='Enter'||event.key===' ') openLightbox()">
             <img id="mImg" src="" alt="Producto" />
@@ -2425,6 +2424,11 @@
           </button>
         </div>
       </div>
+
+      <!-- Botón flotante hacia abajo para guiar al usuario a los botones de pedido -->
+      <button id="mScrollHint" type="button" class="modal-scroll-hint" onclick="scrollProductModalToBottom()" aria-label="Para pedir desliza para abajo">
+        <span>↓</span><span>Para pedir desliza para abajo</span>
+      </button>
     </div>
   </div>
 
@@ -2536,7 +2540,7 @@
 
     let lastInventoryFetchTs = 0;
     let pendingWaAction = null;
-    let lockedScrollY = 0;
+
     const MOON_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
       <circle cx="12" cy="12" r="10.5" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
       <path d="M13.5 5.2a7 7 0 1 0 5.3 11.4 5.8 5.8 0 1 1-5.3-11.4Z" fill="#f8fafc"/>
@@ -3443,6 +3447,7 @@
     function selectModalSize(t) {
       state.selectedSize = t;
       renderModalSizes();
+      updateModalScrollHint();
     }
 
     function stepDetailQty(delta) {
@@ -3458,6 +3463,27 @@
       state.selectedQty = next;
       const el = document.getElementById("mQtyVal");
       if (el) el.textContent = String(next);
+    }
+
+    /* Botón flotante hacia abajo dentro del detalle del producto */
+    function updateModalScrollHint() {
+      const modal = document.getElementById("productModal");
+      const body = document.getElementById("productModalBody");
+      const hint = document.getElementById("mScrollHint");
+      if (!modal || !body || !hint) return;
+      if (!modal.classList.contains("show")) {
+        hint.classList.remove("show");
+        return;
+      }
+      const remaining = body.scrollHeight - body.clientHeight - body.scrollTop;
+      const canScrollDown = remaining > 24;
+      hint.classList.toggle("show", canScrollDown);
+    }
+
+    function scrollProductModalToBottom() {
+      const body = document.getElementById("productModalBody");
+      if (!body) return;
+      body.scrollTo({ top: body.scrollHeight, behavior: "smooth" });
     }
 
     function openProductModal(codigo) {
@@ -3578,11 +3604,13 @@
         modal.classList.add("show");
         syncBodyScrollLock();
         pushBackState("product");
-        const modalBody = modal.querySelector(".modal-body");
+        const modalBody = document.getElementById("productModalBody");
         if (modalBody) {
           modalBody.scrollTop = 0;
           requestAnimationFrame(() => {
             modalBody.scrollTop = 0;
+            updateModalScrollHint();
+            setTimeout(updateModalScrollHint, 120);
           });
         }
       }
@@ -3590,8 +3618,10 @@
 
     function closeProductModal() {
       const modal = document.getElementById("productModal");
+      const hint = document.getElementById("mScrollHint");
+      if (hint) hint.classList.remove("show");
       if (modal) {
-        const modalBody = modal.querySelector(".modal-body");
+        const modalBody = document.getElementById("productModalBody");
         if (modalBody) modalBody.scrollTop = 0;
         modal.classList.remove("show");
         syncBodyScrollLock();
@@ -3644,10 +3674,8 @@
 
     function closeLightbox() {
       const lb = document.getElementById("lightboxModal");
-      if (lb) {
-        lb.classList.remove("show");
-        syncBodyScrollLock();
-      }
+      if (lb) lb.classList.remove("show");
+      syncBodyScrollLock();
     }
 
     function stepLightbox(delta) {
@@ -3749,10 +3777,8 @@
 
     function closeCartModal() {
       const modal = document.getElementById("cartModal");
-      if (modal) {
-        modal.classList.remove("show");
-        syncBodyScrollLock();
-      }
+      if (modal) modal.classList.remove("show");
+      syncBodyScrollLock();
     }
 
     function renderCart() {
@@ -3821,8 +3847,8 @@
       if (inp) inp.value = "";
       if (modal) {
         modal.classList.add("show");
-        modal.scrollTop = 0;
         syncBodyScrollLock();
+        modal.scrollTop = 0;
         pushBackState("name");
       }
       if (inp) setTimeout(() => inp.focus(), 100);
@@ -3833,8 +3859,8 @@
       if (modal) {
         modal.classList.remove("show");
         modal.classList.remove("is-keyboard-open");
-        syncBodyScrollLock();
       }
+      syncBodyScrollLock();
       pendingWaAction = null;
     }
 
@@ -4001,10 +4027,8 @@
 
     function closeOrdersModal() {
       const modal = document.getElementById("ordersModal");
-      if (modal) {
-        modal.classList.remove("show");
-        syncBodyScrollLock();
-      }
+      if (modal) modal.classList.remove("show");
+      syncBodyScrollLock();
     }
 
     function clearOrders() {
@@ -4015,25 +4039,15 @@
       showToast("Historial limpiado");
     }
 
+    /* Bloqueo limpio solo con overflow en html/body */
     function syncBodyScrollLock() {
       const ids = ["lightboxModal", "nameModal", "productModal", "cartModal", "ordersModal"];
       const anyOpen = ids.some(id => {
         const el = document.getElementById(id);
         return el && el.classList.contains("show");
       });
-      const isLocked = document.body.classList.contains("modal-open");
-
-      if (anyOpen && !isLocked) {
-        lockedScrollY = window.scrollY || window.pageYOffset || 0;
-        document.documentElement.classList.add("modal-open");
-        document.body.classList.add("modal-open");
-        document.body.style.top = -lockedScrollY + "px";
-      } else if (!anyOpen && isLocked) {
-        document.documentElement.classList.remove("modal-open");
-        document.body.classList.remove("modal-open");
-        document.body.style.top = "";
-        window.scrollTo({ top: lockedScrollY, behavior: "instant" });
-      }
+      document.documentElement.classList.toggle("modal-open", anyOpen);
+      document.body.classList.toggle("modal-open", anyOpen);
     }
 
     function pushBackState(step) {
@@ -4089,6 +4103,10 @@
         loadLocal();
         updateBadges();
         setupNameModalKeyboardFix();
+        const modalBody = document.getElementById("productModalBody");
+        if (modalBody) {
+          modalBody.addEventListener("scroll", updateModalScrollHint, { passive: true });
+        }
         loadInventory(false);
       } catch (e) {
         const loading = document.getElementById("loadingState");
