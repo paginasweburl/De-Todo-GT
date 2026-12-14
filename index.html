@@ -2232,9 +2232,6 @@
 
       <!-- DESTACADOS (sin botón de actualizar) -->
       <section id="featuredSection" class="catalog-section">
-        <p id="featuredStarLegend" class="star-legend">
-          Toca la estrella para destacar o quitar productos en este teléfono.
-        </p>
         <div class="section-head">
           <h2 class="section-title"><span>⭐</span><span>Destacados</span></h2>
           <span id="featuredCount" class="section-count">0 productos</span>
@@ -2244,6 +2241,9 @@
 
       <!-- CATÁLOGO COMPLETO -->
       <section id="catalogSection" class="catalog-section">
+        <p id="catalogStarLegend" class="star-legend">
+          Toca la estrella para destacar o quitar productos en este teléfono.
+        </p>
         <div class="section-head">
           <h2 class="section-title">Catálogo completo</h2>
           <span id="catalogCount" class="section-count">0 productos</span>
@@ -3261,7 +3261,7 @@
 
         const notice30 = document.getElementById("notice30Days");
         if (notice30) {
-          notice30.style.display = !hasFilters ? "flex" : "none";
+          notice30.style.display = state.webStatus === "Bajo pedido" ? "flex" : "none";
         }
 
         const filteredSection = document.getElementById("filteredSection");
@@ -3288,9 +3288,9 @@
         if (catalogCountEl) catalogCountEl.textContent = visibleProducts.length + (visibleProducts.length === 1 ? " producto" : " productos");
         if (catalogGridEl) catalogGridEl.innerHTML = visibleProducts.map(p => buildProductCard(p, false)).join("");
 
-        const featuredStarLegend = document.getElementById("featuredStarLegend");
-        if (featuredStarLegend) {
-          featuredStarLegend.style.display = hasFilters ? "none" : "block";
+        const catalogStarLegend = document.getElementById("catalogStarLegend");
+        if (catalogStarLegend) {
+          catalogStarLegend.style.display = "block";
         }
 
         const filteredStarLegend = document.getElementById("filteredStarLegend");
@@ -3303,8 +3303,8 @@
         if (hasFilters && filteredSection) {
           filteredSection.classList.remove("hidden");
           filteredSection.style.order = "1";
-          if (featuredSection) featuredSection.style.order = "2";
-          if (catalogSection) catalogSection.style.order = "3";
+          if (catalogSection) catalogSection.style.order = "2";
+          if (featuredSection) featuredSection.style.order = "3";
 
           const titleParts = [];
           if (state.category !== "Todo") titleParts.push(state.category);
