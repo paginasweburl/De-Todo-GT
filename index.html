@@ -72,6 +72,20 @@
       transition: background-color 0.2s ease, color 0.2s ease;
     }
 
+    html.modal-open,
+    body.modal-open {
+      overflow: hidden !important;
+      height: 100% !important;
+      overscroll-behavior: none !important;
+    }
+
+    body.modal-open {
+      position: fixed !important;
+      left: 0 !important;
+      right: 0 !important;
+      width: 100% !important;
+    }
+
     body {
       padding-bottom: 110px;
     }
@@ -1198,8 +1212,8 @@
 
     .modal-backdrop.show {
       display: flex;
-      touch-action: pan-y;
-      overscroll-behavior: contain;
+      touch-action: none;
+      overscroll-behavior: none;
     }
 
     #nameModal.is-keyboard-open {
@@ -1337,6 +1351,9 @@
     .modal-body {
       padding: 16px;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
       display: flex;
       flex-direction: column;
       gap: 12px;
@@ -1360,6 +1377,7 @@
       background: var(--surface-muted);
       overflow: hidden;
       cursor: zoom-in;
+      touch-action: manipulation;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -2518,7 +2536,7 @@
 
     let lastInventoryFetchTs = 0;
     let pendingWaAction = null;
-
+    let lockedScrollY = 0;
     const MOON_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
       <circle cx="12" cy="12" r="10.5" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
       <path d="M13.5 5.2a7 7 0 1 0 5.3 11.4 5.8 5.8 0 1 1-5.3-11.4Z" fill="#f8fafc"/>
@@ -4001,9 +4019,21 @@
       const ids = ["lightboxModal", "nameModal", "productModal", "cartModal", "ordersModal"];
       const anyOpen = ids.some(id => {
         const el = document.getElementById(id);
-        return Boolean(el && el.classList.contains("show"));
+        return el && el.classList.contains("show");
       });
-      document.body.style.overflow = anyOpen ? "hidden" : "";
+      const isLocked = document.body.classList.contains("modal-open");
+
+      if (anyOpen && !isLocked) {
+        lockedScrollY = window.scrollY || window.pageYOffset || 0;
+        document.documentElement.classList.add("modal-open");
+        document.body.classList.add("modal-open");
+        document.body.style.top = -lockedScrollY + "px";
+      } else if (!anyOpen && isLocked) {
+        document.documentElement.classList.remove("modal-open");
+        document.body.classList.remove("modal-open");
+        document.body.style.top = "";
+        window.scrollTo({ top: lockedScrollY, behavior: "instant" });
+      }
     }
 
     function pushBackState(step) {
