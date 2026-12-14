@@ -8,10 +8,6 @@
     /* Detección inicial de tema (por defecto oscuro, respeta cambio manual) */
     (function () {
       try {
-        if ("scrollRestoration" in history) {
-          history.scrollRestoration = "manual";
-        }
-        window.scrollTo(0, 0);
         var saved = localStorage.getItem("detodogt_theme");
         var theme = (saved === "dark" || saved === "light") ? saved : "dark";
         document.documentElement.setAttribute("data-theme", theme);
@@ -2456,11 +2452,11 @@
         <button type="button" class="icon-circle-btn" onclick="closeNameModal()" aria-label="Cerrar">✕</button>
       </div>
       <div class="modal-body">
-        <p id="nameModalDesc" style="font-size:12.5px;color:var(--muted);">Escribe tu nombre para incluirlo en el pedido de WhatsApp y guardarlo en <strong>Mis pedidos</strong>.</p>
+        <p id="nameModalDesc" style="font-size:11.5px;line-height:1.35;color:var(--muted);">Escribe tu nombre para incluirlo en el pedido de WhatsApp y guardarlo en <strong>Mis pedidos</strong>.</p>
         <form role="search" autocomplete="off" onsubmit="event.preventDefault(); confirmAndSendOrder();">
           <input id="customerName" class="input-field" type="search" name="customer_name" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" data-lpignore="true" data-form-type="other" placeholder="Ej. María López" />
         </form>
-        <p id="nameModalHint" style="font-size:clamp(12px, 3.3vw, 13.5px);color:var(--muted);text-align:center;margin-top:-4px;margin-bottom:-2px;">Revisa siempre tu pedido antes de confirmar.</p>
+        <p id="nameModalHint" style="font-size:clamp(9.8px, 2.75vw, 11.2px);line-height:1.3;color:var(--muted);text-align:center;margin-top:-4px;margin-bottom:-2px;">Revisa siempre tu pedido antes de confirmar.</p>
         <p id="nameError" class="error-text">Por favor ingresa tu nombre.</p>
         <div style="display:flex;gap:8px;">
           <button type="button" class="btn-block" style="background:var(--surface-muted);color:var(--text-secondary);" onclick="closeNameModal()">Cancelar</button>
@@ -3299,7 +3295,7 @@
 
         const filteredStarLegend = document.getElementById("filteredStarLegend");
         if (filteredStarLegend) {
-          filteredStarLegend.style.display = "none";
+          filteredStarLegend.style.display = hasFilters ? "block" : "none";
         }
 
         const arrNotice = document.getElementById("arreglosNotice");
@@ -3905,7 +3901,6 @@
         msg = `Hola De Todo.gt, soy *{NOMBRE}*. Vi que *${p.nombre}* [${p.codigo}] aparece como agotado. ¿Podrían confirmar si volverá a estar disponible?`;
       } else if (isArreglo(p)) {
         msg = `Hola De Todo.gt, soy *{NOMBRE}* y quisiera consultar sobre el arreglo *${p.nombre}* [${p.codigo}] (${formatQ(p.precio)}). Adjunto mi foto de referencia para confirmar detalles.`;
-        hint = "Recuerda adjuntar tu foto de referencia en WhatsApp.";
       } else {
         const tag = getSpecialTag(p);
         const tagStr = tag ? " — " + tag : "";
@@ -3932,9 +3927,9 @@
     function openWhatsAppGeneral() {
       openNameModal({
         title: "Escríbenos por WhatsApp",
-        desc: "Escribe tu nombre para enviarnos tu consulta hacia <strong>De Todo.gt</strong>.",
+        desc: "Escríbenos si buscas algún producto que no mires en <strong>De Todo.gt</strong>. ¡Será un gusto atenderte!",
         hint: "Si buscas un arreglo, recuerda adjuntar tu foto de referencia.",
-        message: "Hola De Todo.gt, soy *{NOMBRE}* y quisiera hacer una consulta sobre su catálogo en línea."
+        message: "Hola De Todo.gt, soy *{NOMBRE}* y quisiera consultar sobre algún producto que no vi en el catálogo en línea."
       });
     }
 
