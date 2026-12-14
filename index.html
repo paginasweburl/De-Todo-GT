@@ -3558,6 +3558,7 @@
       const modal = document.getElementById("productModal");
       if (modal) {
         modal.classList.add("show");
+        syncBodyScrollLock();
         pushBackState("product");
         const modalBody = modal.querySelector(".modal-body");
         if (modalBody) {
@@ -3575,6 +3576,7 @@
         const modalBody = modal.querySelector(".modal-body");
         if (modalBody) modalBody.scrollTop = 0;
         modal.classList.remove("show");
+        syncBodyScrollLock();
       }
     }
 
@@ -3617,13 +3619,17 @@
       const lb = document.getElementById("lightboxModal");
       if (lb) {
         lb.classList.add("show");
+        syncBodyScrollLock();
         pushBackState("lightbox");
       }
     }
 
     function closeLightbox() {
       const lb = document.getElementById("lightboxModal");
-      if (lb) lb.classList.remove("show");
+      if (lb) {
+        lb.classList.remove("show");
+        syncBodyScrollLock();
+      }
     }
 
     function stepLightbox(delta) {
@@ -3718,13 +3724,17 @@
       const modal = document.getElementById("cartModal");
       if (modal) {
         modal.classList.add("show");
+        syncBodyScrollLock();
         pushBackState("cart");
       }
     }
 
     function closeCartModal() {
       const modal = document.getElementById("cartModal");
-      if (modal) modal.classList.remove("show");
+      if (modal) {
+        modal.classList.remove("show");
+        syncBodyScrollLock();
+      }
     }
 
     function renderCart() {
@@ -3794,6 +3804,7 @@
       if (modal) {
         modal.classList.add("show");
         modal.scrollTop = 0;
+        syncBodyScrollLock();
         pushBackState("name");
       }
       if (inp) setTimeout(() => inp.focus(), 100);
@@ -3804,6 +3815,7 @@
       if (modal) {
         modal.classList.remove("show");
         modal.classList.remove("is-keyboard-open");
+        syncBodyScrollLock();
       }
       pendingWaAction = null;
     }
@@ -3965,12 +3977,16 @@
         }).join("");
       }
       modal.classList.add("show");
+      syncBodyScrollLock();
       pushBackState("orders");
     }
 
     function closeOrdersModal() {
       const modal = document.getElementById("ordersModal");
-      if (modal) modal.classList.remove("show");
+      if (modal) {
+        modal.classList.remove("show");
+        syncBodyScrollLock();
+      }
     }
 
     function clearOrders() {
@@ -3979,6 +3995,15 @@
       updateBadges();
       openOrdersModal();
       showToast("Historial limpiado");
+    }
+
+    function syncBodyScrollLock() {
+      const ids = ["lightboxModal", "nameModal", "productModal", "cartModal", "ordersModal"];
+      const anyOpen = ids.some(id => {
+        const el = document.getElementById(id);
+        return Boolean(el && el.classList.contains("show"));
+      });
+      document.body.style.overflow = anyOpen ? "hidden" : "";
     }
 
     function pushBackState(step) {
