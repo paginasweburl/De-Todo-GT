@@ -836,6 +836,7 @@
       cursor: pointer;
       user-select: none;
       -webkit-user-select: none;
+      -webkit-touch-callout: none;
       transition: transform 0.16s, box-shadow 0.16s;
     }
 
@@ -862,7 +863,8 @@
       height: 100%;
       object-fit: cover;
       display: block;
-      transition: opacity 0.2s ease;
+      pointer-events: none;
+      -webkit-user-drag: none;
     }
 
     .card-top-badge {
@@ -874,6 +876,34 @@
       font-size: 10px;
       font-weight: 800;
       box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+    }
+
+    /* Indicador circular discreto en esquina inferior derecha de la foto (no altera altura de texto) */
+    .card-swatch-pill {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 6px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(4px);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .card-swatch-pill.is-single {
+      padding: 3px;
+    }
+
+    .card-swatch-count {
+      font-size: 9.5px;
+      font-weight: 800;
+      color: #f8fafc;
+      line-height: 1;
     }
 
     .card-star-btn {
@@ -929,52 +959,44 @@
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
     }
 
-    /* MUESTRA DE COLOR COMPACTA EN TARJETA Y DETALLE (SOLO PALETA CIRCULAR) */
+    /* MUESTRA DE COLOR CIRCULAR (PALETA DE HASTA 2 COLORES, SIN TEXTO) */
     .color-swatch-dot {
       display: inline-block;
-      width: 15px;
-      height: 15px;
+      width: 17px;
+      height: 17px;
       border-radius: 999px;
       border: 1.5px solid rgba(148, 163, 184, 0.78);
       box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
       flex-shrink: 0;
+      transition: background 0.25s ease;
     }
 
     .card-color-row {
-      display: inline-flex;
+      display: flex;
       align-items: center;
-      gap: 6px;
+      height: 20px;
       margin-top: 2px;
-      align-self: flex-start;
-    }
-
-    .card-color-count {
-      font-size: 9.5px;
-      font-weight: 800;
-      color: var(--blue);
-      background: var(--surface-soft);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 1px 6px;
-      flex-shrink: 0;
     }
 
     .colors-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 9px;
+      gap: 10px;
       align-items: center;
     }
 
-    /* Botón de paleta de color circular únicamente (sin texto adentro) */
+    /* Botón de paleta circular en el detalle (solo círculo más grande, sin texto) */
     .color-swatch-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 36px;
-      height: 36px;
+      width: 38px;
+      height: 38px;
       padding: 0;
       border-radius: 999px;
       border: 2px solid var(--border);
@@ -988,10 +1010,11 @@
     }
 
     .color-swatch-btn .color-swatch-dot {
-      width: 26px;
-      height: 26px;
+      width: 28px;
+      height: 28px;
       border-width: 1.5px;
       border-color: rgba(15, 23, 42, 0.22);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
     }
 
     html[data-theme="dark"] .color-swatch-btn .color-swatch-dot {
@@ -1000,7 +1023,7 @@
 
     .color-swatch-btn.active {
       border-color: var(--blue);
-      box-shadow: 0 0 0 2.5px rgba(0, 102, 204, 0.32);
+      box-shadow: 0 0 0 2.5px rgba(0, 102, 204, 0.34);
       transform: scale(1.06);
     }
 
@@ -2832,7 +2855,7 @@
       activePhotoIdx: 0
     };
 
-    /* Estado de rotación cada 10s y pausa al mantener presionado por tarjeta */
+    /* Estado de rotación de 10s y pausa/reinicio al mantener presionada cada tarjeta */
     const cardRotationState = Object.create(null);
 
     let lastInventoryFetchTs = 0;
@@ -3360,7 +3383,7 @@
       return p;
     }
 
-    /* Obtener todas las tallas disponibles a través de las variantes con existencias del producto */
+    /* Obtener todas las tallas disponibles entre las variantes con existencias */
     function getAllAvailableSizes(p) {
       if (!p) return [];
       const baseList = getAvailableVariants(p);
@@ -3379,7 +3402,7 @@
       return result;
     }
 
-    /* Filtrar las variantes disponibles del producto que coincidan con una talla específica */
+    /* Filtrar variantes disponibles que coinciden con la talla elegida */
     function getVariantsMatchingSize(p, size) {
       const baseList = getAvailableVariants(p);
       if (!size) return baseList;
@@ -3614,7 +3637,7 @@
       btn.title = starred ? "Quitar de Destacados" : "Agregar a Destacados";
     }
 
-    /* Gestión de rotación de 10s por tarjeta y pausa al mantener presionado */
+    /* Gestión de rotación quirúrgica cada 10s (solo imagen y precio si cambia) y pausa/reinicio al mantener presionada la tarjeta */
     function getOrInitCardRotation(codigo, rotatableList) {
       const total = rotatableList.length;
       if (!cardRotationState[codigo]) {
@@ -3623,7 +3646,11 @@
           lastTick: Date.now(),
           paused: false,
           holdTimer: null,
-          didHold: false
+          didHold: false,
+          suppressClickUntil: 0,
+          startX: 0,
+          startY: 0,
+          moved: false
         };
       }
       const entry = cardRotationState[codigo];
@@ -3634,8 +3661,10 @@
     }
 
     function syncCardDomVariant(codigo, variantObj, pos, totalRotatable) {
-      const cards = document.querySelectorAll(`.product-card[data-codigo="${CSS.escape ? CSS.escape(codigo) : codigo.replace(/"/g, '\\"')}"]`);
+      const escapedCode = CSS.escape ? CSS.escape(codigo) : codigo.replace(/"/g, '\\"');
+      const cards = document.querySelectorAll(`.product-card[data-codigo="${escapedCode}"]`);
       cards.forEach(card => {
+        /* 1. Cambiar únicamente la imagen del color activo en la misma tarjeta */
         const imgEl = card.querySelector(".card-img-wrap img");
         if (imgEl && variantObj.img) {
           imgEl.src = variantObj.img;
@@ -3644,17 +3673,22 @@
             this.src = variantObj.fallbackImg;
           };
         }
-        const priceEl = card.querySelector(".card-price");
-        if (priceEl) {
-          priceEl.textContent = formatQ(variantObj.precio);
-        }
-        const dotEl = card.querySelector(".color-swatch-dot");
+
+        /* 2. Actualizar el circulito de color debajo del título sin mover el resto de la tarjeta */
+        const dotEl = card.querySelector(".card-color-dot");
         if (dotEl && variantObj.colorList && variantObj.colorList.length) {
           dotEl.setAttribute("style", buildColorSwatchStyle(variantObj.colorList));
+          dotEl.setAttribute("title", variantObj.colores || "");
+          dotEl.setAttribute("aria-label", variantObj.colores || "");
         }
-        const countEl = card.querySelector(".card-color-count");
-        if (countEl && totalRotatable > 1) {
-          countEl.textContent = `${pos + 1}/${totalRotatable}`;
+
+        /* 3. Actualizar el precio SOLO si la nueva variante tiene un precio distinto */
+        const priceEl = card.querySelector(".card-price");
+        if (priceEl) {
+          const nextPriceFormatted = formatQ(variantObj.precio);
+          if (priceEl.textContent !== nextPriceFormatted) {
+            priceEl.textContent = nextPriceFormatted;
+          }
         }
       });
     }
@@ -3674,7 +3708,7 @@
             syncCardDomVariant(p.codigo, rotatable[entry.pos].v, entry.pos, rotatable.length);
           }
         });
-      }, 500);
+      }, 400);
     }
 
     function handleCardPressStart(codigo, event) {
@@ -3683,27 +3717,52 @@
       if (!p) return;
       const rotatable = getRotatableColorVariants(p);
       const entry = getOrInitCardRotation(codigo, rotatable);
+
+      /* Pausar de inmediato mientras mantiene presionado para que no cambie de color/foto */
       entry.paused = true;
       entry.didHold = false;
+      entry.moved = false;
+      entry.startX = event && typeof event.clientX === "number" ? event.clientX : 0;
+      entry.startY = event && typeof event.clientY === "number" ? event.clientY : 0;
+
       clearTimeout(entry.holdTimer);
       entry.holdTimer = setTimeout(() => {
+        if (entry.moved) return;
         entry.didHold = true;
-        document.querySelectorAll(`.product-card[data-codigo="${CSS.escape ? CSS.escape(codigo) : codigo.replace(/"/g, '\\"')}"]`)
+        const escapedCode = CSS.escape ? CSS.escape(codigo) : codigo.replace(/"/g, '\\"');
+        document.querySelectorAll(`.product-card[data-codigo="${escapedCode}"]`)
           .forEach(c => c.classList.add("is-holding"));
-      }, 220);
+      }, 300);
     }
 
-    function handleCardPressEnd(codigo) {
+    function handleCardPressMove(codigo, event) {
+      const entry = cardRotationState[codigo];
+      if (!entry || !entry.paused) return;
+      const cx = event && typeof event.clientX === "number" ? event.clientX : entry.startX;
+      const cy = event && typeof event.clientY === "number" ? event.clientY : entry.startY;
+      if (Math.abs(cx - entry.startX) > 10 || Math.abs(cy - entry.startY) > 10) {
+        entry.moved = true;
+        clearTimeout(entry.holdTimer);
+      }
+    }
+
+    function handleCardPressEnd(codigo, isRelease) {
       const entry = cardRotationState[codigo];
       if (!entry) return;
       clearTimeout(entry.holdTimer);
-      document.querySelectorAll(`.product-card[data-codigo="${CSS.escape ? CSS.escape(codigo) : codigo.replace(/"/g, '\\"')}"]`)
+      const escapedCode = CSS.escape ? CSS.escape(codigo) : codigo.replace(/"/g, '\\"');
+      document.querySelectorAll(`.product-card[data-codigo="${escapedCode}"]`)
         .forEach(c => c.classList.remove("is-holding"));
+
       if (entry.paused) {
         entry.paused = false;
-        /* Al soltar tras mantener presionado, reinicia los 10 segundos */
+        /* Al soltar después de una pulsación larga, reinicia el contador a 10 segundos y evita abrir el detalle */
         if (entry.didHold) {
           entry.lastTick = Date.now();
+          if (isRelease) {
+            entry.suppressClickUntil = Date.now() + 500;
+            entry.didHold = false;
+          }
         }
       }
     }
@@ -3711,8 +3770,9 @@
     function handleCardClick(codigo, event) {
       if (event && event.target && event.target.closest(".card-star-btn")) return;
       const entry = cardRotationState[codigo];
-      if (entry && entry.didHold) {
+      if (entry && (entry.didHold || Date.now() < entry.suppressClickUntil)) {
         entry.didHold = false;
+        entry.suppressClickUntil = 0;
         return;
       }
       const p = state.products.find(x => x.codigo === codigo);
@@ -3761,10 +3821,9 @@
       const starBtn = `<button type="button" class="card-star-btn ${starred ? "is-featured" : ""}" onclick="toggleFeaturedByCode('${esc(p.codigo)}', event)" aria-label="${starred ? "Quitar de Destacados" : "Agregar a Destacados"}">${starred ? "★" : "☆"}</button>`;
 
       const hasColor = activeVariant && activeVariant.colorList && activeVariant.colorList.length > 0;
-      const colorHtml = hasColor
+      const colorRowHtml = hasColor
         ? `<div class="card-color-row">
-            <span class="color-swatch-dot" style="${buildColorSwatchStyle(activeVariant.colorList)}" title="${esc(activeVariant.colores)}"></span>
-            ${rotatable.length > 1 ? `<span class="card-color-count">${activePos + 1}/${rotatable.length}</span>` : ""}
+            <span class="color-swatch-dot card-color-dot" style="${buildColorSwatchStyle(activeVariant.colorList)}" title="${esc(activeVariant.colores)}" aria-label="${esc(activeVariant.colores)}"></span>
           </div>`
         : "";
 
@@ -3777,10 +3836,12 @@
       return `
         <article class="product-card"
           data-codigo="${esc(p.codigo)}"
+          oncontextmenu="return false;"
           onpointerdown="handleCardPressStart('${esc(p.codigo)}', event)"
-          onpointerup="handleCardPressEnd('${esc(p.codigo)}')"
-          onpointercancel="handleCardPressEnd('${esc(p.codigo)}')"
-          onpointerleave="handleCardPressEnd('${esc(p.codigo)}')"
+          onpointermove="handleCardPressMove('${esc(p.codigo)}', event)"
+          onpointerup="handleCardPressEnd('${esc(p.codigo)}', true)"
+          onpointercancel="handleCardPressEnd('${esc(p.codigo)}', true)"
+          onpointerleave="handleCardPressEnd('${esc(p.codigo)}', false)"
           onclick="handleCardClick('${esc(p.codigo)}', event)">
           <div class="card-img-wrap">
             <img src="${esc(activeVariant.img)}" alt="${esc(p.nombre)}" loading="lazy" onerror="this.onerror=null;this.src='${activeVariant.fallbackImg}';" />
@@ -3790,7 +3851,7 @@
           <div class="card-body">
             <span class="card-code">${esc(p.codigo)}</span>
             <h3 class="card-title">${esc(p.nombre)}</h3>
-            ${colorHtml}
+            ${colorRowHtml}
             <div class="card-footer">
               <span class="card-price">${formatQ(activeVariant.precio)}</span>
               ${stockBadge}
