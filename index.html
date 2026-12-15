@@ -834,12 +834,19 @@
       display: flex;
       flex-direction: column;
       cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
       transition: transform 0.16s, box-shadow 0.16s;
     }
 
     .product-card:hover {
       box-shadow: var(--shadow-md);
       transform: translateY(-1px);
+    }
+
+    .product-card.is-holding {
+      transform: scale(0.985);
+      box-shadow: 0 0 0 2px var(--blue), var(--shadow-md);
     }
 
     .card-img-wrap {
@@ -855,6 +862,7 @@
       height: 100%;
       object-fit: cover;
       display: block;
+      transition: opacity 0.2s ease;
     }
 
     .card-top-badge {
@@ -921,6 +929,79 @@
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
+    }
+
+    /* MUESTRA DE COLOR COMPACTA EN TARJETA Y DETALLE (SOLO PALETA CIRCULAR) */
+    .color-swatch-dot {
+      display: inline-block;
+      width: 15px;
+      height: 15px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(148, 163, 184, 0.78);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+      flex-shrink: 0;
+    }
+
+    .card-color-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+      align-self: flex-start;
+    }
+
+    .card-color-count {
+      font-size: 9.5px;
+      font-weight: 800;
+      color: var(--blue);
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 1px 6px;
+      flex-shrink: 0;
+    }
+
+    .colors-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      align-items: center;
+    }
+
+    /* Botón de paleta de color circular únicamente (sin texto adentro) */
+    .color-swatch-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border-radius: 999px;
+      border: 2px solid var(--border);
+      background: var(--surface-soft);
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .color-swatch-btn:active {
+      transform: scale(0.93);
+    }
+
+    .color-swatch-btn .color-swatch-dot {
+      width: 26px;
+      height: 26px;
+      border-width: 1.5px;
+      border-color: rgba(15, 23, 42, 0.22);
+    }
+
+    html[data-theme="dark"] .color-swatch-btn .color-swatch-dot {
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .color-swatch-btn.active {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 2.5px rgba(0, 102, 204, 0.32);
+      transform: scale(1.06);
     }
 
     .card-footer {
@@ -2538,10 +2619,17 @@
           Este producto está agotado por el momento.
         </div>
 
+        <!-- 1. PRIMERO TALLAS (cuando aplique) -->
         <div id="mSizesWrap" style="display:none;">
           <div class="detail-label">Tallas</div>
           <div id="mSizesRow" class="sizes-row"></div>
           <div id="mSizeDesc" class="size-desc"></div>
+        </div>
+
+        <!-- 2. DESPUÉS COLOR (filtrado por talla seleccionada y mostrando solo círculos de color) -->
+        <div id="mColorsWrap" style="display:none;">
+          <div class="detail-label">Color</div>
+          <div id="mColorsRow" class="colors-row"></div>
         </div>
 
         <div id="mMeasuresWrap" style="display:none;">
@@ -2738,10 +2826,14 @@
       featured: [],
       hiddenFeatured: [],
       currentProduct: null,
+      selectedVariantIdx: 0,
       selectedSize: "",
       selectedQty: 1,
       activePhotoIdx: 0
     };
+
+    /* Estado de rotación cada 10s y pausa al mantener presionado por tarjeta */
+    const cardRotationState = Object.create(null);
 
     let lastInventoryFetchTs = 0;
     let pendingWaAction = null;
@@ -2767,6 +2859,122 @@
         <line x1="6.7" y1="17.3" x2="5.3" y2="18.7"/>
       </g>
     </svg>`;
+
+    /* Mapeo de nombres de color en español a valores HEX para el circulito de hasta 2 colores */
+    const COLOR_MAP = {
+      blanco: "#ffffff",
+      blanca: "#ffffff",
+      hueso: "#f5f5dc",
+      marfil: "#fffff0",
+      crema: "#fef3c7",
+      perla: "#f8fafc",
+      arena: "#d6c7b2",
+      beige: "#e7dcc8",
+      caqui: "#c3b091",
+      khaki: "#c3b091",
+      champagne: "#f7e7ce",
+      champan: "#f7e7ce",
+      miel: "#c68b59",
+      caramelo: "#af6e4d",
+      camello: "#c19a6b",
+      camel: "#c19a6b",
+      canela: "#9c6644",
+      cafe: "#6f4e37",
+      marron: "#78350f",
+      chocolate: "#4a2c2a",
+      terracota: "#c05621",
+      cobre: "#b87333",
+      bronce: "#cd7f32",
+      dorado: "#d97706",
+      oro: "#eab308",
+      amarillo: "#facc15",
+      amarilla: "#facc15",
+      mostaza: "#ca8a04",
+      naranja: "#f97316",
+      anaranjado: "#f97316",
+      melon: "#fda4af",
+      durazno: "#fed7aa",
+      coral: "#fb7185",
+      salmon: "#fa8072",
+      rojo: "#dc2626",
+      roja: "#dc2626",
+      carmesi: "#991b1b",
+      vino: "#7f1d1d",
+      corinto: "#722f37",
+      guinda: "#800020",
+      borgona: "#800020",
+      rosa: "#f472b6",
+      rosado: "#f472b6",
+      rosada: "#f472b6",
+      palorosa: "#f9a8d4",
+      fucsia: "#db2777",
+      magenta: "#d946ef",
+      lila: "#c084fc",
+      lavanda: "#e9d5ff",
+      morado: "#9333ea",
+      morada: "#9333ea",
+      violeta: "#7c3aed",
+      purpura: "#6b21a8",
+      uva: "#581c87",
+      azul: "#2563eb",
+      azulmarino: "#1e3a8a",
+      marino: "#1e3a8a",
+      azulrey: "#1d4ed8",
+      azulcielo: "#7dd3fc",
+      celeste: "#38bdf8",
+      turquesa: "#14b8a6",
+      aqua: "#2dd4bf",
+      aguamarina: "#5eead4",
+      menta: "#6ee7b7",
+      verde: "#16a34a",
+      verdeclaro: "#4ade80",
+      verdelimon: "#84cc16",
+      lima: "#84cc16",
+      verdeolivo: "#556b2f",
+      olivo: "#556b2f",
+      oliva: "#556b2f",
+      verdemilitar: "#4b5320",
+      militar: "#4b5320",
+      esmeralda: "#059669",
+      jade: "#10b981",
+      gris: "#6b7280",
+      grisclaro: "#d1d5db",
+      grisoscuro: "#374151",
+      plata: "#cbd5e1",
+      plateado: "#cbd5e1",
+      plomo: "#4b5563",
+      negro: "#111827",
+      negra: "#111827",
+      transparente: "#e2e8f0",
+      multicolor: "#ec4899"
+    };
+
+    function resolveColorHex(name) {
+      const k = normKey(name);
+      if (!k) return "#94a3b8";
+      if (COLOR_MAP[k]) return COLOR_MAP[k];
+      for (const entry of Object.keys(COLOR_MAP)) {
+        if (k.includes(entry)) return COLOR_MAP[entry];
+      }
+      return "#94a3b8";
+    }
+
+    function parseColorTokens(coloresRaw) {
+      const raw = String(coloresRaw || "").trim();
+      if (!raw) return [];
+      return raw.split(/[\/,|]+/).map(c => c.trim()).filter(Boolean);
+    }
+
+    function buildColorSwatchStyle(colorList) {
+      const list = Array.isArray(colorList) ? colorList : [];
+      if (!list.length) return "";
+      const c1 = resolveColorHex(list[0]);
+      if (list.length === 1) {
+        return `background:${c1};`;
+      }
+      const c2 = resolveColorHex(list[1]);
+      return `background:linear-gradient(135deg, ${c1} 50%, ${c2} 50%);`;
+    }
 
     /* Respaldo seguro en memoria cuando el navegador bloquea o restringe localStorage */
     function readStorageItem(key) {
@@ -2969,8 +3177,9 @@
       });
     }
 
+    /* Agrupación de filas que compartan el mismo Codigo en una sola tarjeta y detalle */
     function mapObjectList(objects) {
-      return objects.map((obj, idx) => {
+      const rawVariants = objects.map((obj, idx) => {
         const keyMap = {};
         Object.keys(obj).forEach(k => { keyMap[normKey(k)] = obj[k]; });
         const get = aliases => {
@@ -2989,6 +3198,9 @@
         const precio = parsePrice(get(["Precio", "Valor"]));
         const tallasRaw = get(["Tallas", "Talla"]);
         const tallas = tallasRaw ? tallasRaw.split(/[\/,|]+/).map(t => t.trim()).filter(Boolean) : [];
+
+        const coloresRaw = get(["Colores", "Color"]);
+        const colorList = parseColorTokens(coloresRaw);
 
         const urlFrente = convertImageUrl(get(["URL_Frente", "UrlFrente"]))
           || convertImageUrl(get(["Foto_Frente", "foto_de_frente", "FotoFrente"]));
@@ -3015,11 +3227,15 @@
         const esDestacadoCsv = ["y", "yes", "true", "si", "1"].includes(destacadoNorm);
 
         return {
+          idProducto: get(["ID_Producto", "IdProducto"]),
+          tipoRegistro: get(["Tipo_Registro", "TipoRegistro"]),
           codigo,
           categoria,
           nombre,
           precio,
           tallas,
+          colores: coloresRaw,
+          colorList,
           fotos,
           img: fotos[0].url,
           fallbackImg,
@@ -3031,6 +3247,64 @@
           descripcion: get(["Descripcion", "Detalle"])
         };
       }).filter(Boolean);
+
+      const groupedMap = new Map();
+      const groupedList = [];
+
+      rawVariants.forEach(v => {
+        const groupKey = normKey(v.codigo) || v.codigo;
+        if (!groupedMap.has(groupKey)) {
+          const group = {
+            codigo: v.codigo,
+            categoria: v.categoria,
+            nombre: v.nombre,
+            precio: v.precio,
+            tallas: v.tallas,
+            colores: v.colores,
+            colorList: v.colorList,
+            fotos: v.fotos,
+            img: v.img,
+            fallbackImg: v.fallbackImg,
+            existencias: v.existencias,
+            esDestacadoCsv: v.esDestacadoCsv,
+            estado: v.estado,
+            disponibilidadWeb: v.disponibilidadWeb,
+            medidas: v.medidas,
+            descripcion: v.descripcion,
+            variants: [v]
+          };
+          groupedMap.set(groupKey, group);
+          groupedList.push(group);
+        } else {
+          const group = groupedMap.get(groupKey);
+          group.variants.push(v);
+          if (v.esDestacadoCsv) group.esDestacadoCsv = true;
+          if (!group.disponibilidadWeb && v.disponibilidadWeb) group.disponibilidadWeb = v.disponibilidadWeb;
+          if (!group.descripcion && v.descripcion) group.descripcion = v.descripcion;
+          if (!group.medidas && v.medidas) group.medidas = v.medidas;
+        }
+      });
+
+      /* Sincronizar variante principal con la primera variante disponible */
+      groupedList.forEach(group => {
+        const firstAvailIdx = group.variants.findIndex(v => !isVariantOutOfStock(v));
+        const primaryIdx = firstAvailIdx >= 0 ? firstAvailIdx : 0;
+        const primary = group.variants[primaryIdx];
+        group.precio = primary.precio;
+        group.tallas = primary.tallas;
+        group.colores = primary.colores;
+        group.colorList = primary.colorList;
+        group.fotos = primary.fotos;
+        group.img = primary.img;
+        group.fallbackImg = primary.fallbackImg;
+        group.existencias = primary.existencias;
+        group.estado = primary.estado;
+        if (primary.disponibilidadWeb) group.disponibilidadWeb = primary.disponibilidadWeb;
+        if (primary.medidas) group.medidas = primary.medidas;
+        if (primary.descripcion) group.descripcion = primary.descripcion;
+      });
+
+      return groupedList;
     }
 
     function isArreglo(p) {
@@ -3047,12 +3321,74 @@
       );
     }
 
+    function isVariantOutOfStock(v) {
+      if (!v) return false;
+      if (isSpecialCategoryOrWeb(v)) return false;
+      if (normKey(v.estado) === "agotado") return true;
+      if (v.existencias !== null && v.existencias <= 0) return true;
+      return false;
+    }
+
     function isOutOfStock(p) {
       if (!p) return false;
       if (isSpecialCategoryOrWeb(p)) return false;
-      if (normKey(p.estado) === "agotado") return true;
-      if (p.existencias !== null && p.existencias <= 0) return true;
-      return false;
+      if (Array.isArray(p.variants) && p.variants.length > 0) {
+        return p.variants.every(v => isVariantOutOfStock(v));
+      }
+      return isVariantOutOfStock(p);
+    }
+
+    function getAvailableVariants(p) {
+      if (!p || !Array.isArray(p.variants) || !p.variants.length) return [];
+      const avail = p.variants
+        .map((v, idx) => ({ v, idx }))
+        .filter(item => !isVariantOutOfStock(item.v));
+      return avail.length ? avail : p.variants.map((v, idx) => ({ v, idx }));
+    }
+
+    function getRotatableColorVariants(p) {
+      const avail = getAvailableVariants(p);
+      return avail.filter(item => String(item.v.colores || "").trim() !== "");
+    }
+
+    function getActiveVariant(p) {
+      if (!p) return null;
+      if (Array.isArray(p.variants) && p.variants.length > 0) {
+        const idx = Math.max(0, Math.min(state.selectedVariantIdx, p.variants.length - 1));
+        return p.variants[idx];
+      }
+      return p;
+    }
+
+    /* Obtener todas las tallas disponibles a través de las variantes con existencias del producto */
+    function getAllAvailableSizes(p) {
+      if (!p) return [];
+      const baseList = getAvailableVariants(p);
+      const seen = new Set();
+      const result = [];
+      baseList.forEach(item => {
+        const tallas = item.v && Array.isArray(item.v.tallas) ? item.v.tallas : [];
+        tallas.forEach(t => {
+          const k = normKey(t);
+          if (t && !seen.has(k)) {
+            seen.add(k);
+            result.push(t);
+          }
+        });
+      });
+      return result;
+    }
+
+    /* Filtrar las variantes disponibles del producto que coincidan con una talla específica */
+    function getVariantsMatchingSize(p, size) {
+      const baseList = getAvailableVariants(p);
+      if (!size) return baseList;
+      const target = normKey(size);
+      const matching = baseList.filter(item => {
+        const tallas = item.v && Array.isArray(item.v.tallas) ? item.v.tallas : [];
+        return tallas.some(t => normKey(t) === target);
+      });
+      return matching.length ? matching : baseList;
     }
 
     function getDescForSize(desc, size) {
@@ -3278,11 +3614,138 @@
       btn.title = starred ? "Quitar de Destacados" : "Agregar a Destacados";
     }
 
+    /* Gestión de rotación de 10s por tarjeta y pausa al mantener presionado */
+    function getOrInitCardRotation(codigo, rotatableList) {
+      const total = rotatableList.length;
+      if (!cardRotationState[codigo]) {
+        cardRotationState[codigo] = {
+          pos: 0,
+          lastTick: Date.now(),
+          paused: false,
+          holdTimer: null,
+          didHold: false
+        };
+      }
+      const entry = cardRotationState[codigo];
+      if (total > 0 && entry.pos >= total) {
+        entry.pos = 0;
+      }
+      return entry;
+    }
+
+    function syncCardDomVariant(codigo, variantObj, pos, totalRotatable) {
+      const cards = document.querySelectorAll(`.product-card[data-codigo="${CSS.escape ? CSS.escape(codigo) : codigo.replace(/"/g, '\\"')}"]`);
+      cards.forEach(card => {
+        const imgEl = card.querySelector(".card-img-wrap img");
+        if (imgEl && variantObj.img) {
+          imgEl.src = variantObj.img;
+          imgEl.onerror = function () {
+            this.onerror = null;
+            this.src = variantObj.fallbackImg;
+          };
+        }
+        const priceEl = card.querySelector(".card-price");
+        if (priceEl) {
+          priceEl.textContent = formatQ(variantObj.precio);
+        }
+        const dotEl = card.querySelector(".color-swatch-dot");
+        if (dotEl && variantObj.colorList && variantObj.colorList.length) {
+          dotEl.setAttribute("style", buildColorSwatchStyle(variantObj.colorList));
+        }
+        const countEl = card.querySelector(".card-color-count");
+        if (countEl && totalRotatable > 1) {
+          countEl.textContent = `${pos + 1}/${totalRotatable}`;
+        }
+      });
+    }
+
+    function startCardRotationLoop() {
+      if (window.__cardRotationInterval) return;
+      window.__cardRotationInterval = setInterval(() => {
+        const now = Date.now();
+        state.products.forEach(p => {
+          const rotatable = getRotatableColorVariants(p);
+          if (rotatable.length <= 1) return;
+          const entry = getOrInitCardRotation(p.codigo, rotatable);
+          if (entry.paused) return;
+          if (now - entry.lastTick >= 10000) {
+            entry.pos = (entry.pos + 1) % rotatable.length;
+            entry.lastTick = now;
+            syncCardDomVariant(p.codigo, rotatable[entry.pos].v, entry.pos, rotatable.length);
+          }
+        });
+      }, 500);
+    }
+
+    function handleCardPressStart(codigo, event) {
+      if (event && event.target && event.target.closest(".card-star-btn")) return;
+      const p = state.products.find(x => x.codigo === codigo);
+      if (!p) return;
+      const rotatable = getRotatableColorVariants(p);
+      const entry = getOrInitCardRotation(codigo, rotatable);
+      entry.paused = true;
+      entry.didHold = false;
+      clearTimeout(entry.holdTimer);
+      entry.holdTimer = setTimeout(() => {
+        entry.didHold = true;
+        document.querySelectorAll(`.product-card[data-codigo="${CSS.escape ? CSS.escape(codigo) : codigo.replace(/"/g, '\\"')}"]`)
+          .forEach(c => c.classList.add("is-holding"));
+      }, 220);
+    }
+
+    function handleCardPressEnd(codigo) {
+      const entry = cardRotationState[codigo];
+      if (!entry) return;
+      clearTimeout(entry.holdTimer);
+      document.querySelectorAll(`.product-card[data-codigo="${CSS.escape ? CSS.escape(codigo) : codigo.replace(/"/g, '\\"')}"]`)
+        .forEach(c => c.classList.remove("is-holding"));
+      if (entry.paused) {
+        entry.paused = false;
+        /* Al soltar tras mantener presionado, reinicia los 10 segundos */
+        if (entry.didHold) {
+          entry.lastTick = Date.now();
+        }
+      }
+    }
+
+    function handleCardClick(codigo, event) {
+      if (event && event.target && event.target.closest(".card-star-btn")) return;
+      const entry = cardRotationState[codigo];
+      if (entry && entry.didHold) {
+        entry.didHold = false;
+        return;
+      }
+      const p = state.products.find(x => x.codigo === codigo);
+      if (!p) return;
+      const rotatable = getRotatableColorVariants(p);
+      let variantIdxToOpen = 0;
+      if (rotatable.length > 0) {
+        const rotEntry = getOrInitCardRotation(codigo, rotatable);
+        variantIdxToOpen = rotatable[rotEntry.pos].idx;
+      } else {
+        const avail = getAvailableVariants(p);
+        variantIdxToOpen = avail.length ? avail[0].idx : 0;
+      }
+      openProductModal(codigo, variantIdxToOpen);
+    }
+
     function buildProductCard(p, showStarBadge) {
       const out = isOutOfStock(p);
       const isSpecial = isSpecialCategoryOrWeb(p);
       const isArr = isArreglo(p);
       const starred = isFeaturedCode(p.codigo);
+
+      const rotatable = getRotatableColorVariants(p);
+      let activeVariant = p;
+      let activePos = 0;
+      if (rotatable.length > 0) {
+        const entry = getOrInitCardRotation(p.codigo, rotatable);
+        activePos = entry.pos;
+        activeVariant = rotatable[activePos].v;
+      } else {
+        const avail = getAvailableVariants(p);
+        if (avail.length > 0) activeVariant = avail[0].v;
+      }
 
       let topBadge = "";
       if (p.disponibilidadWeb === "Próximamente") {
@@ -3297,6 +3760,14 @@
 
       const starBtn = `<button type="button" class="card-star-btn ${starred ? "is-featured" : ""}" onclick="toggleFeaturedByCode('${esc(p.codigo)}', event)" aria-label="${starred ? "Quitar de Destacados" : "Agregar a Destacados"}">${starred ? "★" : "☆"}</button>`;
 
+      const hasColor = activeVariant && activeVariant.colorList && activeVariant.colorList.length > 0;
+      const colorHtml = hasColor
+        ? `<div class="card-color-row">
+            <span class="color-swatch-dot" style="${buildColorSwatchStyle(activeVariant.colorList)}" title="${esc(activeVariant.colores)}"></span>
+            ${rotatable.length > 1 ? `<span class="card-color-count">${activePos + 1}/${rotatable.length}</span>` : ""}
+          </div>`
+        : "";
+
       const stockBadge = isSpecial
         ? ""
         : (out
@@ -3304,17 +3775,24 @@
             : `<span class="badge badge-disp">Disponible</span>`);
 
       return `
-        <article class="product-card" onclick="openProductModal('${esc(p.codigo)}')">
+        <article class="product-card"
+          data-codigo="${esc(p.codigo)}"
+          onpointerdown="handleCardPressStart('${esc(p.codigo)}', event)"
+          onpointerup="handleCardPressEnd('${esc(p.codigo)}')"
+          onpointercancel="handleCardPressEnd('${esc(p.codigo)}')"
+          onpointerleave="handleCardPressEnd('${esc(p.codigo)}')"
+          onclick="handleCardClick('${esc(p.codigo)}', event)">
           <div class="card-img-wrap">
-            <img src="${esc(p.img)}" alt="${esc(p.nombre)}" loading="lazy" onerror="this.onerror=null;this.src='${p.fallbackImg}';" />
+            <img src="${esc(activeVariant.img)}" alt="${esc(p.nombre)}" loading="lazy" onerror="this.onerror=null;this.src='${activeVariant.fallbackImg}';" />
             ${topBadge}
             ${starBtn}
           </div>
           <div class="card-body">
             <span class="card-code">${esc(p.codigo)}</span>
             <h3 class="card-title">${esc(p.nombre)}</h3>
+            ${colorHtml}
             <div class="card-footer">
-              <span class="card-price">${formatQ(p.precio)}</span>
+              <span class="card-price">${formatQ(activeVariant.precio)}</span>
               ${stockBadge}
             </div>
           </div>
@@ -3578,10 +4056,14 @@
           }
 
           const list = visibleProducts.filter(p => {
+            const variantColors = Array.isArray(p.variants)
+              ? p.variants.map(v => String(v.colores || "").toLowerCase()).join(" ")
+              : String(p.colores || "").toLowerCase();
             const matchQ = !isSearching
               || p.nombre.toLowerCase().includes(q)
               || p.codigo.toLowerCase().includes(q)
-              || String(p.descripcion || "").toLowerCase().includes(q);
+              || String(p.descripcion || "").toLowerCase().includes(q)
+              || variantColors.includes(q);
             const matchCat = state.category === "Todo"
               ? true
               : (state.category === "Arreglos" ? isArreglo(p) : p.categoria === state.category);
@@ -3621,10 +4103,11 @@
     /* PRODUCT DETAIL MODAL & GALLERY */
     function renderModalGallery() {
       const p = state.currentProduct;
-      if (!p) return;
+      const v = getActiveVariant(p);
+      if (!p || !v) return;
       const imgEl = document.getElementById("mImg");
       const tabsEl = document.getElementById("mGalleryTabs");
-      const fotos = (p.fotos && p.fotos.length) ? p.fotos : [{ label: "Foto", url: p.fallbackImg }];
+      const fotos = (v.fotos && v.fotos.length) ? v.fotos : [{ label: "Foto", url: v.fallbackImg }];
       const idx = Math.max(0, Math.min(state.activePhotoIdx, fotos.length - 1));
       state.activePhotoIdx = idx;
 
@@ -3632,7 +4115,7 @@
         imgEl.src = fotos[idx].url;
         imgEl.onerror = function () {
           this.onerror = null;
-          this.src = p.fallbackImg;
+          this.src = v.fallbackImg;
         };
       }
 
@@ -3654,26 +4137,36 @@
       renderModalGallery();
     }
 
+    /* 1. Renderizar primero todas las tallas disponibles del producto */
     function renderModalSizes() {
       const p = state.currentProduct;
+      const v = getActiveVariant(p);
       const wrap = document.getElementById("mSizesWrap");
       const row = document.getElementById("mSizesRow");
       const descEl = document.getElementById("mSizeDesc");
-      if (!p || !wrap || !row || !descEl) return;
+      if (!p || !v || !wrap || !row || !descEl) return;
 
-      if (!p.tallas || !p.tallas.length) {
+      const allSizes = getAllAvailableSizes(p);
+      if (!allSizes.length) {
+        state.selectedSize = "";
         wrap.style.display = "none";
         descEl.classList.remove("show");
         descEl.textContent = "";
         return;
       }
 
-      wrap.style.display = "block";
-      row.innerHTML = p.tallas.map(t =>
-        `<button type="button" class="size-btn ${t === state.selectedSize ? "active" : ""}" onclick="selectModalSize('${esc(t)}')">${esc(t)}</button>`
-      ).join("");
+      if (!allSizes.some(t => normKey(t) === normKey(state.selectedSize))) {
+        const currentVarSizes = Array.isArray(v.tallas) ? v.tallas : [];
+        state.selectedSize = currentVarSizes.length ? currentVarSizes[0] : allSizes[0];
+      }
 
-      const sizeDesc = getDescForSize(p.descripcion, state.selectedSize);
+      wrap.style.display = "block";
+      row.innerHTML = allSizes.map(t => {
+        const active = normKey(t) === normKey(state.selectedSize);
+        return `<button type="button" class="size-btn ${active ? "active" : ""}" onclick="selectModalSize('${esc(t)}')">${esc(t)}</button>`;
+      }).join("");
+
+      const sizeDesc = getDescForSize(v.descripcion, state.selectedSize);
       if (sizeDesc) {
         descEl.textContent = sizeDesc;
         descEl.classList.add("show");
@@ -3683,15 +4176,190 @@
       }
     }
 
-    function selectModalSize(t) {
-      state.selectedSize = t;
-      renderModalSizes();
+    /* 2. Renderizar colores filtrados según la talla seleccionada (solo círculos de paleta, sin texto) */
+    function renderModalColors() {
+      const p = state.currentProduct;
+      const wrap = document.getElementById("mColorsWrap");
+      const row = document.getElementById("mColorsRow");
+      if (!p || !wrap || !row) return;
+
+      const matchingVariants = getVariantsMatchingSize(p, state.selectedSize);
+      const colorVariants = matchingVariants.filter(item => String(item.v.colores || "").trim() !== "");
+
+      if (!colorVariants.length) {
+        wrap.style.display = "none";
+        row.innerHTML = "";
+        return;
+      }
+
+      wrap.style.display = "block";
+      row.innerHTML = colorVariants.map(item => {
+        const active = item.idx === state.selectedVariantIdx;
+        const swatchStyle = buildColorSwatchStyle(item.v.colorList);
+        const colorTitle = esc(item.v.colores);
+        return `<button type="button" class="color-swatch-btn ${active ? "active" : ""}" onclick="selectModalVariant(${item.idx})" aria-label="${colorTitle}" title="${colorTitle}">
+          <span class="color-swatch-dot" style="${swatchStyle}"></span>
+        </button>`;
+      }).join("");
     }
 
-    function getControlledStockLimit(p) {
-      if (!p || isArreglo(p) || p.disponibilidadWeb === "Bajo pedido") return null;
-      if (p.existencias !== null && p.existencias !== undefined && p.existencias > 0) {
-        return p.existencias;
+    /* Al tocar una talla, filtra las variantes disponibles con esa talla y actualiza el color activo si corresponde */
+    function selectModalSize(t) {
+      const p = state.currentProduct;
+      if (!p) return;
+      state.selectedSize = t;
+
+      const matching = getVariantsMatchingSize(p, t);
+      if (matching.length > 0 && !matching.some(item => item.idx === state.selectedVariantIdx)) {
+        state.selectedVariantIdx = matching[0].idx;
+        state.activePhotoIdx = 0;
+      }
+
+      renderActiveVariantDetails();
+      updateProductScrollHint();
+    }
+
+    function renderActiveVariantDetails() {
+      const p = state.currentProduct;
+      if (!p) return;
+
+      renderModalSizes();
+
+      const matching = getVariantsMatchingSize(p, state.selectedSize);
+      if (matching.length > 0 && !matching.some(item => item.idx === state.selectedVariantIdx)) {
+        state.selectedVariantIdx = matching[0].idx;
+      }
+
+      const v = getActiveVariant(p);
+      if (!v) return;
+
+      const out = isVariantOutOfStock(v);
+      const isSpecial = isSpecialCategoryOrWeb(v);
+      const isArr = isArreglo(v);
+
+      const mPrice = document.getElementById("mPrice");
+      const mQtyVal = document.getElementById("mQtyVal");
+      if (mPrice) mPrice.textContent = formatQ(v.precio);
+
+      const maxStock = getControlledStockLimit(v);
+      if (maxStock !== null && state.selectedQty > maxStock) {
+        state.selectedQty = Math.max(1, maxStock);
+      }
+      if (mQtyVal) mQtyVal.textContent = String(state.selectedQty);
+
+      renderModalGallery();
+      renderModalColors();
+
+      const webBadge = document.getElementById("mWebBadge");
+      if (webBadge) {
+        if (v.disponibilidadWeb === "Próximamente") {
+          webBadge.className = "badge badge-prox";
+          webBadge.textContent = "Próximamente";
+          webBadge.style.display = "inline-flex";
+        } else if (v.disponibilidadWeb === "Bajo pedido") {
+          webBadge.className = "badge badge-bajo";
+          webBadge.textContent = "Bajo pedido";
+          webBadge.style.display = "inline-flex";
+        } else if (isArr) {
+          webBadge.className = "badge badge-arr";
+          webBadge.textContent = "Arreglos";
+          webBadge.style.display = "inline-flex";
+        } else {
+          webBadge.style.display = "none";
+        }
+      }
+
+      const stockPill = document.getElementById("mStockPill");
+      if (stockPill) {
+        if (isSpecial) {
+          stockPill.style.display = "none";
+        } else {
+          stockPill.className = "badge " + (out ? "badge-agot" : "badge-disp");
+          stockPill.textContent = out ? "Agotado" : "Disponible";
+          stockPill.style.display = "inline-flex";
+        }
+      }
+
+      const mBajoNotice = document.getElementById("mBajoNotice");
+      const mProxNotice = document.getElementById("mProxNotice");
+      const mArregloNotice = document.getElementById("mArregloNotice");
+      const mAgotadoNotice = document.getElementById("mAgotadoNotice");
+      const mQtyWrap = document.getElementById("mQtyWrap");
+      if (mBajoNotice) mBajoNotice.style.display = v.disponibilidadWeb === "Bajo pedido" ? "block" : "none";
+      if (mProxNotice) mProxNotice.style.display = v.disponibilidadWeb === "Próximamente" ? "block" : "none";
+      if (mArregloNotice) mArregloNotice.style.display = isArr ? "block" : "none";
+      if (mAgotadoNotice) mAgotadoNotice.style.display = out ? "block" : "none";
+      if (mQtyWrap) mQtyWrap.style.display = out ? "none" : "flex";
+
+      const mMeasuresWrap = document.getElementById("mMeasuresWrap");
+      const mMeasures = document.getElementById("mMeasures");
+      if (mMeasuresWrap && mMeasures) {
+        if (v.medidas) {
+          mMeasures.textContent = v.medidas;
+          mMeasuresWrap.style.display = "block";
+        } else {
+          mMeasuresWrap.style.display = "none";
+        }
+      }
+
+      const mDescWrap = document.getElementById("mDescWrap");
+      const mDescLabel = document.getElementById("mDescLabel");
+      const mDesc = document.getElementById("mDesc");
+      if (mDescWrap && mDescLabel && mDesc) {
+        mDescLabel.textContent = isArr ? "DESCRIPCIÓN" : "PRODUCTO";
+        mDesc.textContent = p.nombre || "";
+        mDescWrap.style.display = p.nombre ? "block" : "none";
+      }
+
+      const mExtraDescWrap = document.getElementById("mExtraDescWrap");
+      const mExtraDesc = document.getElementById("mExtraDesc");
+      if (mExtraDescWrap && mExtraDesc) {
+        const extra = String(v.descripcion || p.descripcion || "").trim();
+        if (!isArr && extra) {
+          mExtraDesc.textContent = extra;
+          mExtraDescWrap.style.display = "block";
+        } else {
+          mExtraDesc.textContent = "";
+          mExtraDescWrap.style.display = "none";
+        }
+      }
+
+      const mActionsNormal = document.getElementById("mActionsNormal");
+      const mActionsAgotado = document.getElementById("mActionsAgotado");
+      if (mActionsNormal) mActionsNormal.style.display = out ? "none" : "flex";
+      if (mActionsAgotado) mActionsAgotado.style.display = out ? "block" : "none";
+
+      const mAddBtn = document.getElementById("mAddBtn");
+      if (mAddBtn) {
+        mAddBtn.onclick = function () {
+          addToCart(p, v, state.selectedSize, state.selectedQty);
+          closeProductModal();
+        };
+      }
+    }
+
+    function selectModalVariant(idx) {
+      const p = state.currentProduct;
+      if (!p || !Array.isArray(p.variants)) return;
+      const safeIdx = Math.max(0, Math.min(idx, p.variants.length - 1));
+      state.selectedVariantIdx = safeIdx;
+      state.activePhotoIdx = 0;
+      const v = p.variants[safeIdx];
+      if (v && Array.isArray(v.tallas) && v.tallas.length > 0) {
+        if (!v.tallas.some(t => normKey(t) === normKey(state.selectedSize))) {
+          state.selectedSize = v.tallas[0];
+        }
+      } else {
+        state.selectedSize = "";
+      }
+      renderActiveVariantDetails();
+      updateProductScrollHint();
+    }
+
+    function getControlledStockLimit(v) {
+      if (!v || isArreglo(v) || v.disponibilidadWeb === "Bajo pedido") return null;
+      if (v.existencias !== null && v.existencias !== undefined && v.existencias > 0) {
+        return v.existencias;
       }
       return null;
     }
@@ -3701,6 +4369,7 @@
       pendingStockLimitContext = {
         available,
         product: opts.product || state.currentProduct,
+        variant: opts.variant || getActiveVariant(state.currentProduct),
         size: opts.size !== undefined ? opts.size : state.selectedSize,
         onTakeAvailable: typeof opts.onTakeAvailable === "function" ? opts.onTakeAvailable : null
       };
@@ -3744,8 +4413,12 @@
     function consultStockLimitWA() {
       const ctx = pendingStockLimitContext;
       const p = (ctx && ctx.product) || state.currentProduct;
+      const v = (ctx && ctx.variant) || getActiveVariant(p);
       const avail = ctx ? ctx.available : 1;
+      const colorName = v && v.colores ? String(v.colores).trim() : "";
+      const colorStr = colorName ? " · Color " + colorName : "";
       const tallaStr = (ctx && ctx.size) ? " · Talla " + ctx.size : "";
+      const priceVal = v ? v.precio : (p ? p.precio : 0);
       closeStockLimitModal();
       if (!p) return openWhatsAppGeneral();
       const unitWord = avail === 1 ? "1 unidad" : `${avail} unidades`;
@@ -3753,20 +4426,22 @@
         title: "Consultar existencias",
         desc: `Escribe tu nombre o consulta directo por WhatsApp sobre "${esc(p.nombre)}".`,
         hint: "Te responderemos con gusto por WhatsApp.",
-        message: `Hola De Todo.gt, soy *{NOMBRE}* y quisiera consultar por *${p.nombre}* [${p.codigo}]${tallaStr} (${formatQ(p.precio)}). Vi que quedan ${unitWord} disponibles; ¿podrían confirmar disponibilidad o conseguir más unidades?`
+        message: `Hola De Todo.gt, soy *{NOMBRE}* y quisiera consultar por *${p.nombre}* [${p.codigo}]${colorStr}${tallaStr} (${formatQ(priceVal)}). Vi que quedan ${unitWord} disponibles; ¿podrían confirmar disponibilidad o conseguir más unidades?`
       });
     }
 
     function stepDetailQty(delta) {
       const p = state.currentProduct;
-      if (!p) return;
-      const maxStock = getControlledStockLimit(p);
+      const v = getActiveVariant(p);
+      if (!p || !v) return;
+      const maxStock = getControlledStockLimit(v);
       let next = state.selectedQty + delta;
       if (next < 1) next = 1;
       if (maxStock !== null && next > maxStock) {
         openStockLimitModal({
           available: maxStock,
           product: p,
+          variant: v,
           size: state.selectedSize,
           onTakeAvailable: function (avail) {
             state.selectedQty = avail;
@@ -3807,118 +4482,37 @@
       }
     }
 
-    function openProductModal(codigo) {
+    function openProductModal(codigo, initialVariantIdx) {
       const p = state.products.find(x => x.codigo === codigo);
       if (!p) return;
       state.currentProduct = p;
-      state.selectedSize = (p.tallas && p.tallas.length) ? p.tallas[0] : "";
+
+      let chosenIdx = 0;
+      if (typeof initialVariantIdx === "number" && p.variants && p.variants[initialVariantIdx]) {
+        chosenIdx = initialVariantIdx;
+      } else {
+        const avail = getAvailableVariants(p);
+        chosenIdx = avail.length ? avail[0].idx : 0;
+      }
+      state.selectedVariantIdx = chosenIdx;
+      const v = getActiveVariant(p) || p;
+
+      const allSizes = getAllAvailableSizes(p);
+      if (allSizes.length) {
+        state.selectedSize = (v.tallas && v.tallas.length) ? v.tallas[0] : allSizes[0];
+      } else {
+        state.selectedSize = "";
+      }
       state.selectedQty = 1;
       state.activePhotoIdx = 0;
 
-      const out = isOutOfStock(p);
-      const isSpecial = isSpecialCategoryOrWeb(p);
-      const isArr = isArreglo(p);
-
       const mCatCode = document.getElementById("mCatCode");
       const mTitle = document.getElementById("mTitle");
-      const mPrice = document.getElementById("mPrice");
-      const mQtyVal = document.getElementById("mQtyVal");
       if (mCatCode) mCatCode.textContent = p.categoria + " · " + p.codigo;
       if (mTitle) mTitle.textContent = p.nombre;
-      if (mPrice) mPrice.textContent = formatQ(p.precio);
-      if (mQtyVal) mQtyVal.textContent = "1";
 
       updateModalStar();
-      renderModalGallery();
-
-      const webBadge = document.getElementById("mWebBadge");
-      if (webBadge) {
-        if (p.disponibilidadWeb === "Próximamente") {
-          webBadge.className = "badge badge-prox";
-          webBadge.textContent = "Próximamente";
-          webBadge.style.display = "inline-flex";
-        } else if (p.disponibilidadWeb === "Bajo pedido") {
-          webBadge.className = "badge badge-bajo";
-          webBadge.textContent = "Bajo pedido";
-          webBadge.style.display = "inline-flex";
-        } else if (isArr) {
-          webBadge.className = "badge badge-arr";
-          webBadge.textContent = "Arreglos";
-          webBadge.style.display = "inline-flex";
-        } else {
-          webBadge.style.display = "none";
-        }
-      }
-
-      const stockPill = document.getElementById("mStockPill");
-      if (stockPill) {
-        if (isSpecial) {
-          stockPill.style.display = "none";
-        } else {
-          stockPill.className = "badge " + (out ? "badge-agot" : "badge-disp");
-          stockPill.textContent = out ? "Agotado" : "Disponible";
-          stockPill.style.display = "inline-flex";
-        }
-      }
-
-      const mBajoNotice = document.getElementById("mBajoNotice");
-      const mProxNotice = document.getElementById("mProxNotice");
-      const mArregloNotice = document.getElementById("mArregloNotice");
-      const mAgotadoNotice = document.getElementById("mAgotadoNotice");
-      const mQtyWrap = document.getElementById("mQtyWrap");
-      if (mBajoNotice) mBajoNotice.style.display = p.disponibilidadWeb === "Bajo pedido" ? "block" : "none";
-      if (mProxNotice) mProxNotice.style.display = p.disponibilidadWeb === "Próximamente" ? "block" : "none";
-      if (mArregloNotice) mArregloNotice.style.display = isArr ? "block" : "none";
-      if (mAgotadoNotice) mAgotadoNotice.style.display = out ? "block" : "none";
-      if (mQtyWrap) mQtyWrap.style.display = out ? "none" : "flex";
-
-      renderModalSizes();
-
-      const mMeasuresWrap = document.getElementById("mMeasuresWrap");
-      const mMeasures = document.getElementById("mMeasures");
-      if (mMeasuresWrap && mMeasures) {
-        if (p.medidas) {
-          mMeasures.textContent = p.medidas;
-          mMeasuresWrap.style.display = "block";
-        } else {
-          mMeasuresWrap.style.display = "none";
-        }
-      }
-
-      const mDescWrap = document.getElementById("mDescWrap");
-      const mDescLabel = document.getElementById("mDescLabel");
-      const mDesc = document.getElementById("mDesc");
-      if (mDescWrap && mDescLabel && mDesc) {
-        mDescLabel.textContent = isArr ? "DESCRIPCIÓN" : "PRODUCTO";
-        mDesc.textContent = p.nombre || "";
-        mDescWrap.style.display = p.nombre ? "block" : "none";
-      }
-
-      const mExtraDescWrap = document.getElementById("mExtraDescWrap");
-      const mExtraDesc = document.getElementById("mExtraDesc");
-      if (mExtraDescWrap && mExtraDesc) {
-        const extra = String(p.descripcion || "").trim();
-        if (!isArr && extra) {
-          mExtraDesc.textContent = extra;
-          mExtraDescWrap.style.display = "block";
-        } else {
-          mExtraDesc.textContent = "";
-          mExtraDescWrap.style.display = "none";
-        }
-      }
-
-      const mActionsNormal = document.getElementById("mActionsNormal");
-      const mActionsAgotado = document.getElementById("mActionsAgotado");
-      if (mActionsNormal) mActionsNormal.style.display = out ? "none" : "flex";
-      if (mActionsAgotado) mActionsAgotado.style.display = out ? "block" : "none";
-
-      const mAddBtn = document.getElementById("mAddBtn");
-      if (mAddBtn) {
-        mAddBtn.onclick = function () {
-          addToCart(p, state.selectedSize, state.selectedQty);
-          closeProductModal();
-        };
-      }
+      renderActiveVariantDetails();
 
       const modal = document.getElementById("productModal");
       if (modal) {
@@ -3957,8 +4551,9 @@
     /* LIGHTBOX */
     function renderLightbox() {
       const p = state.currentProduct;
-      if (!p) return;
-      const fotos = (p.fotos && p.fotos.length) ? p.fotos : [{ label: "Foto", url: p.fallbackImg }];
+      const v = getActiveVariant(p);
+      if (!p || !v) return;
+      const fotos = (v.fotos && v.fotos.length) ? v.fotos : [{ label: "Foto", url: v.fallbackImg }];
       const idx = Math.max(0, Math.min(state.activePhotoIdx, fotos.length - 1));
       state.activePhotoIdx = idx;
 
@@ -3969,13 +4564,13 @@
       const lbNext = document.getElementById("lbNextBtn");
       const lbTabs = document.getElementById("lbTabs");
 
-      if (lbTitle) lbTitle.textContent = p.nombre;
+      if (lbTitle) lbTitle.textContent = p.nombre + (v.colores ? " · " + v.colores : "");
       if (lbLabel) lbLabel.textContent = fotos[idx].label + " (" + (idx + 1) + "/" + fotos.length + ")";
       if (lbImg) {
         lbImg.src = fotos[idx].url;
         lbImg.onerror = function () {
           this.onerror = null;
-          this.src = p.fallbackImg;
+          this.src = v.fallbackImg;
         };
       }
       if (lbPrev) lbPrev.classList.toggle("show", fotos.length > 1);
@@ -4007,8 +4602,9 @@
 
     function stepLightbox(delta) {
       const p = state.currentProduct;
-      if (!p || !p.fotos || p.fotos.length < 2) return;
-      state.activePhotoIdx = (state.activePhotoIdx + delta + p.fotos.length) % p.fotos.length;
+      const v = getActiveVariant(p);
+      if (!v || !v.fotos || v.fotos.length < 2) return;
+      state.activePhotoIdx = (state.activePhotoIdx + delta + v.fotos.length) % v.fotos.length;
       renderLightbox();
       renderModalGallery();
     }
@@ -4028,22 +4624,38 @@
       return "";
     }
 
-    function addToCart(p, size, qtyToAdd) {
+    function addToCart(p, variantOrSize, sizeOrQty, maybeQty) {
+      let v = p;
+      let size = "";
+      let qtyToAdd = 1;
+
+      if (variantOrSize && typeof variantOrSize === "object") {
+        v = variantOrSize;
+        size = sizeOrQty || "";
+        qtyToAdd = maybeQty || 1;
+      } else {
+        v = getActiveVariant(p) || p;
+        size = variantOrSize || "";
+        qtyToAdd = sizeOrQty || 1;
+      }
+
+      const colorName = v && v.colores ? String(v.colores).trim() : "";
       const addQty = Math.max(1, parseInt(qtyToAdd || 1, 10) || 1);
-      const key = p.codigo + "__" + (size || "");
+      const key = p.codigo + "__" + colorName + "__" + (size || "");
       const existing = state.cart.find(i => i.key === key);
-      const maxStock = getControlledStockLimit(p);
-      const specialTag = getSpecialTag(p);
+      const maxStock = getControlledStockLimit(v);
+      const specialTag = getSpecialTag(v) || getSpecialTag(p);
 
       if (existing) {
         if (maxStock !== null && existing.qty + addQty > maxStock) {
           openStockLimitModal({
             available: maxStock,
             product: p,
+            variant: v,
             size: size || "",
             onTakeAvailable: function (avail) {
               existing.qty = avail;
-              existing.existencias = p.existencias;
+              existing.existencias = v.existencias;
               existing.tipoEspecial = specialTag;
               saveLocal(false);
               updateBadges();
@@ -4054,24 +4666,26 @@
           return;
         }
         existing.qty += addQty;
-        existing.existencias = p.existencias;
+        existing.existencias = v.existencias;
         existing.tipoEspecial = specialTag;
       } else {
         if (maxStock !== null && addQty > maxStock) {
           openStockLimitModal({
             available: maxStock,
             product: p,
+            variant: v,
             size: size || "",
             onTakeAvailable: function (avail) {
               state.cart.push({
                 key,
                 codigo: p.codigo,
                 nombre: p.nombre,
-                precio: p.precio,
+                precio: v.precio,
+                color: colorName,
                 talla: size || "",
-                img: p.img,
-                fallbackImg: p.fallbackImg,
-                existencias: p.existencias,
+                img: v.img,
+                fallbackImg: v.fallbackImg,
+                existencias: v.existencias,
                 tipoEspecial: specialTag,
                 qty: avail
               });
@@ -4087,11 +4701,12 @@
           key,
           codigo: p.codigo,
           nombre: p.nombre,
-          precio: p.precio,
+          precio: v.precio,
+          color: colorName,
           talla: size || "",
-          img: p.img,
-          fallbackImg: p.fallbackImg,
-          existencias: p.existencias,
+          img: v.img,
+          fallbackImg: v.fallbackImg,
+          existencias: v.existencias,
           tipoEspecial: specialTag,
           qty: addQty
         });
@@ -4106,10 +4721,14 @@
       if (!item) return;
       if (delta > 0) {
         const prod = state.products.find(p => p.codigo === item.codigo);
-        const refProd = prod || {
+        const matchingVariant = prod && Array.isArray(prod.variants)
+          ? prod.variants.find(v => String(v.colores || "").trim() === String(item.color || "").trim())
+          : null;
+        const refProd = matchingVariant || prod || {
           codigo: item.codigo,
           nombre: item.nombre,
           precio: item.precio,
+          colores: item.color || "",
           existencias: item.existencias,
           disponibilidadWeb: item.tipoEspecial || ""
         };
@@ -4117,7 +4736,8 @@
         if (maxStock !== null && item.qty >= maxStock) {
           openStockLimitModal({
             available: maxStock,
-            product: refProd,
+            product: prod || refProd,
+            variant: refProd,
             size: item.talla || "",
             onTakeAvailable: function (avail) {
               item.qty = avail;
@@ -4176,6 +4796,9 @@
       box.innerHTML = state.cart.map(i => {
         const sub = i.precio * i.qty;
         total += sub;
+        const metaParts = [esc(i.codigo)];
+        if (i.talla) metaParts.push("Talla " + esc(i.talla));
+        if (i.color) metaParts.push("Color " + esc(i.color));
         return `
           <div class="cart-item">
             <div class="cart-thumb">
@@ -4183,7 +4806,7 @@
             </div>
             <div class="cart-info">
               <div class="cart-name">${esc(i.nombre)}</div>
-              <div class="cart-meta">${esc(i.codigo)}${i.talla ? " · Talla " + esc(i.talla) : ""}</div>
+              <div class="cart-meta">${metaParts.join(" · ")}</div>
               <div class="cart-sub">${formatQ(i.precio)} c/u · ${formatQ(sub)}</div>
             </div>
             <div class="cart-controls">
@@ -4317,10 +4940,11 @@
       const lines = state.cart.map(i => {
         const sub = i.precio * i.qty;
         const tallaStr = i.talla ? " | Talla: " + i.talla : "";
+        const colorStr = i.color ? " | Color: " + i.color : "";
         const prod = state.products.find(p => p.codigo === i.codigo);
         const tag = i.tipoEspecial || getSpecialTag(prod);
         const tagStr = tag ? " — " + tag : "";
-        return `• ${i.qty}x ${i.nombre} [${i.codigo}]${tagStr}${tallaStr} (${formatQ(i.precio)} c/u) = ${formatQ(sub)}`;
+        return `• ${i.qty}x ${i.nombre} [${i.codigo}]${tagStr}${tallaStr}${colorStr} (${formatQ(i.precio)} c/u) = ${formatQ(sub)}`;
       });
       const msg = `Hola De Todo.gt, soy *${name}* y deseo realizar el siguiente pedido:\n\n${lines.join("\n")}\n\n*Total estimado: ${formatQ(total)}*`;
 
@@ -4345,18 +4969,21 @@
 
     function consultProductWA(isOut) {
       const p = state.currentProduct;
+      const v = getActiveVariant(p) || p;
       if (!p) return openWhatsAppGeneral();
+      const colorName = v && v.colores ? String(v.colores).trim() : "";
+      const colorStr = colorName ? " · Color " + colorName : "";
       let msg = "";
       let hint = "Te responderemos con gusto por WhatsApp.";
       if (isOut) {
-        msg = `Hola De Todo.gt, soy *{NOMBRE}*. Vi que *${p.nombre}* [${p.codigo}] aparece como agotado. ¿Podrían confirmar si volverá a estar disponible?`;
-      } else if (isArreglo(p)) {
-        msg = `Hola De Todo.gt, soy *{NOMBRE}* y quisiera consultar sobre el arreglo *${p.nombre}* [${p.codigo}] (${formatQ(p.precio)}). Adjunto mi foto de referencia para confirmar detalles.`;
+        msg = `Hola De Todo.gt, soy *{NOMBRE}*. Vi que *${p.nombre}* [${p.codigo}]${colorStr} aparece como agotado. ¿Podrían confirmar si volverá a estar disponible?`;
+      } else if (isArreglo(v)) {
+        msg = `Hola De Todo.gt, soy *{NOMBRE}* y quisiera consultar sobre el arreglo *${p.nombre}* [${p.codigo}]${colorStr} (${formatQ(v.precio)}). Adjunto mi foto de referencia para confirmar detalles.`;
       } else {
-        const tag = getSpecialTag(p);
+        const tag = getSpecialTag(v) || getSpecialTag(p);
         const tagStr = tag ? " — " + tag : "";
         const talla = state.selectedSize ? " · Talla " + state.selectedSize : "";
-        msg = `Hola De Todo.gt, soy *{NOMBRE}* y quisiera consultar sobre *${p.nombre}* [${p.codigo}]${tagStr}${talla} (${formatQ(p.precio)}).`;
+        msg = `Hola De Todo.gt, soy *{NOMBRE}* y quisiera consultar sobre *${p.nombre}* [${p.codigo}]${tagStr}${talla}${colorStr} (${formatQ(v.precio)}).`;
       }
       openNameModal({
         title: "Consultar por WhatsApp",
@@ -4401,9 +5028,13 @@
       } else {
         if (clearBtn) clearBtn.style.display = "block";
         listEl.innerHTML = state.orders.map(o => {
-          const itemsHtml = (o.items || []).map(i =>
-            `<li>${i.qty}x ${esc(i.nombre)}${i.talla ? " (Talla " + esc(i.talla) + ")" : ""} — ${formatQ(i.precio * i.qty)}</li>`
-          ).join("");
+          const itemsHtml = (o.items || []).map(i => {
+            const opts = [];
+            if (i.talla) opts.push("Talla " + esc(i.talla));
+            if (i.color) opts.push("Color " + esc(i.color));
+            const optText = opts.length ? ` (${opts.join(", ")})` : "";
+            return `<li>${i.qty}x ${esc(i.nombre)}${optText} — ${formatQ(i.precio * i.qty)}</li>`;
+          }).join("");
           return `
             <div class="order-card" onclick="openOrderDetailModal('${esc(o.id)}')">
               <div class="order-top">
@@ -4472,6 +5103,10 @@
         const sub = Number(i.precio || 0) * Number(i.qty || 1);
         const fallback = i.fallbackImg || svgPlaceholder(String(i.nombre || "Producto").slice(0, 14).toUpperCase(), i.codigo || "");
         const thumbSrc = i.img || fallback;
+        const metaParts = ["Cantidad: " + i.qty];
+        if (i.talla) metaParts.push("Talla " + esc(i.talla));
+        if (i.color) metaParts.push("Color " + esc(i.color));
+        metaParts.push("Unitario: " + formatQ(i.precio));
         return `
           <div class="order-detail-item" onclick="openProductModal('${esc(i.codigo)}')">
             <div class="order-detail-thumb">
@@ -4480,7 +5115,7 @@
             <div class="order-detail-info">
               <div class="order-detail-code">${esc(i.codigo || "")}</div>
               <div class="order-detail-name">${esc(i.nombre || "")}</div>
-              <div class="order-detail-meta">Cantidad: ${i.qty}${i.talla ? " · Talla " + esc(i.talla) : ""} · Unitario: ${formatQ(i.precio)}</div>
+              <div class="order-detail-meta">${metaParts.join(" · ")}</div>
               <div class="order-detail-sub">Subtotal: ${formatQ(sub)}</div>
             </div>
           </div>
@@ -4566,6 +5201,7 @@
         loadLocal();
         updateBadges();
         setupNameModalKeyboardFix();
+        startCardRotationLoop();
         loadInventory(false);
       } catch (e) {
         const loading = document.getElementById("loadingState");
