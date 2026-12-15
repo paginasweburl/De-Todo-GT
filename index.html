@@ -1185,6 +1185,15 @@
       overscroll-behavior: contain;
     }
 
+    /* Capas z-index explícitas */
+    #ordersModal { z-index: 60; }
+    #orderDetailModal { z-index: 62; }
+    #cartModal { z-index: 64; }
+    #productModal { z-index: 68; }
+    #stockLimitModal { z-index: 72; }
+    #nameModal { z-index: 75; }
+    #lightboxModal { z-index: 90; }
+
     #nameModal.is-keyboard-open {
       align-items: flex-start;
       padding-top: 24px;
@@ -1319,28 +1328,12 @@
       background: #fffbeb;
     }
 
-    .modal-body {
-      padding: 16px;
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-      overscroll-behavior: contain;
-      touch-action: pan-y;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      flex: 1;
-    }
-
-    /* Botón flotante dentro del detalle del producto */
     .modal-scroll-hint {
       position: absolute;
       left: 50%;
-      bottom: 14px;
-      transform: translateX(-50%) translateY(12px);
-      z-index: 10;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
+      bottom: 16px;
+      transform: translateX(-50%) translateY(8px);
+      z-index: 15;
       padding: 8px 14px;
       border-radius: 999px;
       border: 1px solid var(--blue);
@@ -1348,9 +1341,12 @@
       color: var(--blue);
       font-size: 12px;
       font-weight: 800;
-      white-space: nowrap;
       box-shadow: var(--shadow-md);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
       cursor: pointer;
+      white-space: nowrap;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.22s ease, transform 0.22s ease;
@@ -1362,8 +1358,16 @@
       transform: translateX(-50%) translateY(0);
     }
 
-    .modal-scroll-hint:active {
-      transform: translateX(-50%) scale(0.96);
+    .modal-body {
+      padding: 16px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
     }
 
     .modal-footer {
@@ -1919,6 +1923,106 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
+      cursor: pointer;
+      transition: border-color 0.16s ease, transform 0.12s ease;
+    }
+
+    .order-card:hover {
+      border-color: var(--blue);
+    }
+
+    .order-card:active {
+      transform: scale(0.99);
+    }
+
+    .order-card-actions {
+      display: flex;
+      justify-content: flex-end;
+      padding-top: 4px;
+    }
+
+    .order-del-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid #fecaca;
+      background: #fef2f2;
+      color: #b91c1c;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    html[data-theme="dark"] .order-del-btn {
+      background: #450a0a;
+      border-color: #991b1b;
+      color: #fca5a5;
+    }
+
+    .order-detail-item {
+      display: flex;
+      gap: 10px;
+      padding: 10px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+
+    .order-detail-item:hover {
+      border-color: var(--blue);
+    }
+
+    .order-detail-thumb {
+      width: 58px;
+      height: 58px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--card);
+      flex-shrink: 0;
+    }
+
+    .order-detail-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .order-detail-info {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 12px;
+    }
+
+    .order-detail-code {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--blue);
+    }
+
+    .order-detail-name {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.25;
+    }
+
+    .order-detail-meta {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .order-detail-sub {
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--text);
+      margin-top: 2px;
     }
 
     .order-top {
@@ -1974,6 +2078,69 @@
     }
 
     .error-text.show { display: block; }
+
+    /* STOCK LIMIT POPUP MODAL */
+    .stock-limit-msg {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .stock-limit-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .btn-stock-take {
+      width: 100%;
+      padding: 11px 12px;
+      border: none;
+      border-radius: 12px;
+      background: var(--blue);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-stock-wa {
+      width: 100%;
+      padding: 11px 12px;
+      border: none;
+      border-radius: 12px;
+      background: var(--green);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-no-name {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-no-name:active {
+      background: var(--surface-muted);
+    }
+
+    .no-name-note {
+      font-size: 11px;
+      line-height: 1.3;
+      color: var(--muted);
+      text-align: center;
+      margin-top: -4px;
+    }
 
     /* TOAST */
     .toast {
@@ -2329,7 +2496,7 @@
         </div>
       </div>
 
-      <div class="modal-body" id="productModalBody">
+      <div class="modal-body">
         <div>
           <div class="detail-img-box" onclick="openLightbox()" role="button" tabindex="0" aria-label="Ampliar foto" onkeydown="if(event.key==='Enter'||event.key===' ') openLightbox()">
             <img id="mImg" src="" alt="Producto" />
@@ -2424,9 +2591,7 @@
           </button>
         </div>
       </div>
-
-      <!-- Botón flotante hacia abajo para guiar al usuario a los botones de pedido -->
-      <button id="mScrollHint" type="button" class="modal-scroll-hint" onclick="scrollProductModalToBottom()" aria-label="Para pedir desliza para abajo">
+      <button id="mScrollHint" type="button" class="modal-scroll-hint" onclick="scrollProductModalToBottom()" aria-label="Desliza para pedir">
         <span>↓</span><span>Para pedir desliza para abajo</span>
       </button>
     </div>
@@ -2484,9 +2649,25 @@
         </form>
         <p id="nameModalHint" style="font-size:clamp(9.8px, 2.75vw, 11.2px);line-height:1.3;color:var(--muted);text-align:center;margin-top:-4px;margin-bottom:-2px;">Revisa siempre tu pedido antes de confirmar.</p>
         <p id="nameError" class="error-text">Por favor ingresa tu nombre.</p>
-        <div style="display:flex;gap:8px;">
-          <button type="button" class="btn-block" style="background:var(--surface-muted);color:var(--text-secondary);" onclick="closeNameModal()">Cancelar</button>
-          <button id="nameModalSubmitBtn" type="button" class="btn-block" style="background:var(--green);color:#fff;" onclick="confirmAndSendOrder()">Enviar</button>
+        <button id="nameModalSubmitBtn" type="button" class="btn-block" style="background:var(--green);color:#fff;" onclick="confirmAndSendOrder()">Enviar</button>
+        <button id="btnConsultWithoutName" type="button" class="btn-no-name" style="display:none;" onclick="sendWaWithoutName()">Consultar sin poner mi nombre</button>
+        <p id="noNameNote" class="no-name-note" style="display:none;">Poner tu nombre nos ayuda a atenderte mejor.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL AVISO DE EXISTENCIAS DISPONIBLES -->
+  <div id="stockLimitModal" class="modal-backdrop center">
+    <div class="modal-sheet small">
+      <div class="modal-header">
+        <h3 id="stockLimitTitle" class="modal-title">Disponibilidad limitada</h3>
+        <button type="button" class="icon-circle-btn" onclick="closeStockLimitModal()" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="stockLimitMsg" class="stock-limit-msg"></p>
+        <div class="stock-limit-actions">
+          <button id="btnTakeAvailableStock" type="button" class="btn-stock-take" onclick="applyAvailableStockFromModal()"></button>
+          <button type="button" class="btn-stock-wa" onclick="consultStockLimitWA()">Consultar por WhatsApp</button>
         </div>
       </div>
     </div>
@@ -2505,6 +2686,27 @@
       <div id="ordersList" class="modal-body"></div>
       <div class="modal-footer">
         <button id="btnClearOrders" type="button" class="btn-danger-soft" onclick="clearOrders()">Limpiar historial</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL RESUMEN DE UN PEDIDO -->
+  <div id="orderDetailModal" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-head-info">
+          <div id="odOrderId" class="modal-eyebrow"></div>
+          <h3 class="modal-title">Resumen del pedido</h3>
+          <div id="odOrderMeta" class="modal-sub"></div>
+        </div>
+        <button type="button" class="icon-circle-btn" onclick="closeOrderDetailModal()" aria-label="Cerrar">✕</button>
+      </div>
+      <div id="odItemsList" class="modal-body"></div>
+      <div class="modal-footer">
+        <div class="total-row">
+          <span>Total del pedido</span>
+          <span id="odOrderTotal" class="total-val">Q0.00</span>
+        </div>
       </div>
     </div>
   </div>
@@ -2540,6 +2742,7 @@
 
     let lastInventoryFetchTs = 0;
     let pendingWaAction = null;
+    let pendingStockLimitContext = null;
 
     const MOON_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
       <circle cx="12" cy="12" r="10.5" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
@@ -3447,43 +3650,125 @@
     function selectModalSize(t) {
       state.selectedSize = t;
       renderModalSizes();
-      updateModalScrollHint();
+    }
+
+    function getControlledStockLimit(p) {
+      if (!p || isArreglo(p) || p.disponibilidadWeb === "Bajo pedido") return null;
+      if (p.existencias !== null && p.existencias !== undefined && p.existencias > 0) {
+        return p.existencias;
+      }
+      return null;
+    }
+
+    function openStockLimitModal(opts) {
+      const available = Math.max(1, parseInt(opts.available, 10) || 1);
+      pendingStockLimitContext = {
+        available,
+        product: opts.product || state.currentProduct,
+        size: opts.size !== undefined ? opts.size : state.selectedSize,
+        onTakeAvailable: typeof opts.onTakeAvailable === "function" ? opts.onTakeAvailable : null
+      };
+
+      const msgEl = document.getElementById("stockLimitMsg");
+      const takeBtn = document.getElementById("btnTakeAvailableStock");
+      if (msgEl) {
+        msgEl.textContent = available === 1
+          ? "Solo nos queda 1 unidad disponible en inventario."
+          : `Solo nos quedan ${available} unidades disponibles en inventario.`;
+      }
+      if (takeBtn) {
+        takeBtn.textContent = available === 1
+          ? "Pedir 1 unidad disponible"
+          : `Pedir ${available} unidades disponibles`;
+      }
+
+      const modal = document.getElementById("stockLimitModal");
+      if (modal) {
+        modal.classList.add("show");
+        syncBodyScrollLock();
+        pushBackState("stockLimit");
+      }
+    }
+
+    function closeStockLimitModal() {
+      const modal = document.getElementById("stockLimitModal");
+      if (modal) modal.classList.remove("show");
+      syncBodyScrollLock();
+    }
+
+    function applyAvailableStockFromModal() {
+      const ctx = pendingStockLimitContext;
+      closeStockLimitModal();
+      if (!ctx) return;
+      if (ctx.onTakeAvailable) {
+        ctx.onTakeAvailable(ctx.available);
+      }
+    }
+
+    function consultStockLimitWA() {
+      const ctx = pendingStockLimitContext;
+      const p = (ctx && ctx.product) || state.currentProduct;
+      const avail = ctx ? ctx.available : 1;
+      const tallaStr = (ctx && ctx.size) ? " · Talla " + ctx.size : "";
+      closeStockLimitModal();
+      if (!p) return openWhatsAppGeneral();
+      const unitWord = avail === 1 ? "1 unidad" : `${avail} unidades`;
+      openNameModal({
+        title: "Consultar existencias",
+        desc: `Escribe tu nombre o consulta directo por WhatsApp sobre "${esc(p.nombre)}".`,
+        hint: "Te responderemos con gusto por WhatsApp.",
+        message: `Hola De Todo.gt, soy *{NOMBRE}* y quisiera consultar por *${p.nombre}* [${p.codigo}]${tallaStr} (${formatQ(p.precio)}). Vi que quedan ${unitWord} disponibles; ¿podrían confirmar disponibilidad o conseguir más unidades?`
+      });
     }
 
     function stepDetailQty(delta) {
       const p = state.currentProduct;
       if (!p) return;
-      const maxStock = (p.existencias !== null && p.existencias > 0) ? p.existencias : null;
+      const maxStock = getControlledStockLimit(p);
       let next = state.selectedQty + delta;
       if (next < 1) next = 1;
       if (maxStock !== null && next > maxStock) {
-        next = maxStock;
-        showToast(maxStock === 1 ? "Solo tenemos 1 unidad disponible" : "Solo tenemos " + maxStock + " unidades disponibles");
+        openStockLimitModal({
+          available: maxStock,
+          product: p,
+          size: state.selectedSize,
+          onTakeAvailable: function (avail) {
+            state.selectedQty = avail;
+            const el = document.getElementById("mQtyVal");
+            if (el) el.textContent = String(avail);
+          }
+        });
+        return;
       }
       state.selectedQty = next;
       const el = document.getElementById("mQtyVal");
       if (el) el.textContent = String(next);
     }
 
-    /* Botón flotante hacia abajo dentro del detalle del producto */
-    function updateModalScrollHint() {
+    function updateProductScrollHint() {
       const modal = document.getElementById("productModal");
-      const body = document.getElementById("productModalBody");
       const hint = document.getElementById("mScrollHint");
-      if (!modal || !body || !hint) return;
+      if (!modal || !hint) return;
       if (!modal.classList.contains("show")) {
         hint.classList.remove("show");
         return;
       }
-      const remaining = body.scrollHeight - body.clientHeight - body.scrollTop;
-      const canScrollDown = remaining > 24;
-      hint.classList.toggle("show", canScrollDown);
+      const modalBody = modal.querySelector(".modal-body");
+      if (!modalBody) {
+        hint.classList.remove("show");
+        return;
+      }
+      const remaining = modalBody.scrollHeight - modalBody.scrollTop - modalBody.clientHeight;
+      hint.classList.toggle("show", remaining > 48);
     }
 
     function scrollProductModalToBottom() {
-      const body = document.getElementById("productModalBody");
-      if (!body) return;
-      body.scrollTo({ top: body.scrollHeight, behavior: "smooth" });
+      const modal = document.getElementById("productModal");
+      if (!modal) return;
+      const modalBody = modal.querySelector(".modal-body");
+      if (modalBody) {
+        modalBody.scrollTo({ top: modalBody.scrollHeight, behavior: "smooth" });
+      }
     }
 
     function openProductModal(codigo) {
@@ -3604,13 +3889,17 @@
         modal.classList.add("show");
         syncBodyScrollLock();
         pushBackState("product");
-        const modalBody = document.getElementById("productModalBody");
+        const modalBody = modal.querySelector(".modal-body");
         if (modalBody) {
           modalBody.scrollTop = 0;
+          if (!modalBody.dataset.scrollHintBound) {
+            modalBody.dataset.scrollHintBound = "1";
+            modalBody.addEventListener("scroll", updateProductScrollHint, { passive: true });
+          }
           requestAnimationFrame(() => {
             modalBody.scrollTop = 0;
-            updateModalScrollHint();
-            setTimeout(updateModalScrollHint, 120);
+            updateProductScrollHint();
+            setTimeout(updateProductScrollHint, 180);
           });
         }
       }
@@ -3621,7 +3910,7 @@
       const hint = document.getElementById("mScrollHint");
       if (hint) hint.classList.remove("show");
       if (modal) {
-        const modalBody = document.getElementById("productModalBody");
+        const modalBody = modal.querySelector(".modal-body");
         if (modalBody) modalBody.scrollTop = 0;
         modal.classList.remove("show");
         syncBodyScrollLock();
@@ -3705,12 +3994,25 @@
       const addQty = Math.max(1, parseInt(qtyToAdd || 1, 10) || 1);
       const key = p.codigo + "__" + (size || "");
       const existing = state.cart.find(i => i.key === key);
-      const maxStock = (p.existencias !== null && p.existencias > 0) ? p.existencias : null;
+      const maxStock = getControlledStockLimit(p);
       const specialTag = getSpecialTag(p);
 
       if (existing) {
         if (maxStock !== null && existing.qty + addQty > maxStock) {
-          showToast(maxStock === 1 ? "Solo tenemos 1 unidad disponible" : "Solo tenemos " + maxStock + " unidades disponibles");
+          openStockLimitModal({
+            available: maxStock,
+            product: p,
+            size: size || "",
+            onTakeAvailable: function (avail) {
+              existing.qty = avail;
+              existing.existencias = p.existencias;
+              existing.tipoEspecial = specialTag;
+              saveLocal();
+              updateBadges();
+              renderCart();
+              showToast("Ajustado a " + avail + (avail === 1 ? " unidad disponible" : " unidades disponibles"));
+            }
+          });
           return;
         }
         existing.qty += addQty;
@@ -3718,7 +4020,29 @@
         existing.tipoEspecial = specialTag;
       } else {
         if (maxStock !== null && addQty > maxStock) {
-          showToast(maxStock === 1 ? "Solo tenemos 1 unidad disponible" : "Solo tenemos " + maxStock + " unidades disponibles");
+          openStockLimitModal({
+            available: maxStock,
+            product: p,
+            size: size || "",
+            onTakeAvailable: function (avail) {
+              state.cart.push({
+                key,
+                codigo: p.codigo,
+                nombre: p.nombre,
+                precio: p.precio,
+                talla: size || "",
+                img: p.img,
+                fallbackImg: p.fallbackImg,
+                existencias: p.existencias,
+                tipoEspecial: specialTag,
+                qty: avail
+              });
+              saveLocal();
+              updateBadges();
+              renderCart();
+              showToast("Agregado (" + avail + "): " + p.nombre);
+            }
+          });
           return;
         }
         state.cart.push({
@@ -3744,10 +4068,26 @@
       if (!item) return;
       if (delta > 0) {
         const prod = state.products.find(p => p.codigo === item.codigo);
-        const stock = (prod && prod.existencias !== undefined) ? prod.existencias : item.existencias;
-        const maxStock = (stock !== null && stock !== undefined && stock > 0) ? stock : null;
+        const refProd = prod || {
+          codigo: item.codigo,
+          nombre: item.nombre,
+          precio: item.precio,
+          existencias: item.existencias,
+          disponibilidadWeb: item.tipoEspecial || ""
+        };
+        const maxStock = getControlledStockLimit(refProd);
         if (maxStock !== null && item.qty >= maxStock) {
-          showToast(maxStock === 1 ? "Solo tenemos 1 unidad disponible" : "Solo tenemos " + maxStock + " unidades disponibles");
+          openStockLimitModal({
+            available: maxStock,
+            product: refProd,
+            size: item.talla || "",
+            onTakeAvailable: function (avail) {
+              item.qty = avail;
+              saveLocal();
+              updateBadges();
+              renderCart();
+            }
+          });
           return;
         }
       }
@@ -3839,6 +4179,10 @@
         ? (waOptions.hint || "Te responderemos con gusto por WhatsApp.")
         : "Revisa siempre tu pedido antes de confirmar.";
       if (submitBtn) submitBtn.textContent = isWa ? "Ir a WhatsApp" : "Enviar";
+      const noNameBtn = document.getElementById("btnConsultWithoutName");
+      if (noNameBtn) noNameBtn.style.display = isWa ? "block" : "none";
+      const noNameNote = document.getElementById("noNameNote");
+      if (noNameNote) noNameNote.style.display = isWa ? "block" : "none";
 
       const err = document.getElementById("nameError");
       const inp = document.getElementById("customerName");
@@ -3856,12 +4200,30 @@
 
     function closeNameModal() {
       const modal = document.getElementById("nameModal");
+      const noNameBtn = document.getElementById("btnConsultWithoutName");
+      if (noNameBtn) noNameBtn.style.display = "none";
+      const noNameNote = document.getElementById("noNameNote");
+      if (noNameNote) noNameNote.style.display = "none";
       if (modal) {
         modal.classList.remove("show");
         modal.classList.remove("is-keyboard-open");
       }
       syncBodyScrollLock();
       pendingWaAction = null;
+    }
+
+    function sendWaWithoutName() {
+      if (!pendingWaAction || !pendingWaAction.message) return;
+      const rawMsg = pendingWaAction.message;
+      const cleanMsg = rawMsg
+        .replace(/, soy \*\{NOMBRE\}\*/g, "")
+        .replace(/soy \*\{NOMBRE\}\*\s*y\s*/gi, "")
+        .replace(/soy \*\{NOMBRE\}\*\.\s*/gi, "")
+        .replace(/\{NOMBRE\}/g, "")
+        .replace(/\s{2,}/g, " ")
+        .trim();
+      closeNameModal();
+      window.open("https://wa.me/" + WA_PHONE + "?text=" + encodeURIComponent(cleanMsg), "_blank", "noopener,noreferrer");
     }
 
     function setupNameModalKeyboardFix() {
@@ -4005,7 +4367,7 @@
             `<li>${i.qty}x ${esc(i.nombre)}${i.talla ? " (Talla " + esc(i.talla) + ")" : ""} — ${formatQ(i.precio * i.qty)}</li>`
           ).join("");
           return `
-            <div class="order-card">
+            <div class="order-card" onclick="openOrderDetailModal('${esc(o.id)}')">
               <div class="order-top">
                 <span class="order-id">${esc(o.id)}</span>
                 <span class="order-date">${esc(o.fecha)}</span>
@@ -4015,6 +4377,9 @@
               <div class="order-total">
                 <span>Total estimado</span>
                 <span>${formatQ(o.total)}</span>
+              </div>
+              <div class="order-card-actions">
+                <button type="button" class="order-del-btn" onclick="deleteOrderById('${esc(o.id)}', event)">Eliminar pedido</button>
               </div>
             </div>
           `;
@@ -4039,9 +4404,65 @@
       showToast("Historial limpiado");
     }
 
-    /* Bloqueo limpio solo con overflow en html/body */
+    function deleteOrderById(orderId, event) {
+      if (event) {
+        event.stopPropagation();
+        event.preventDefault();
+      }
+      state.orders = state.orders.filter(o => o.id !== orderId);
+      saveLocal();
+      updateBadges();
+      openOrdersModal();
+      showToast("Pedido eliminado");
+    }
+
+    function openOrderDetailModal(orderId) {
+      const order = state.orders.find(o => o.id === orderId);
+      if (!order) return;
+      const idEl = document.getElementById("odOrderId");
+      const metaEl = document.getElementById("odOrderMeta");
+      const listEl = document.getElementById("odItemsList");
+      const totalEl = document.getElementById("odOrderTotal");
+      const modal = document.getElementById("orderDetailModal");
+      if (!listEl || !modal) return;
+
+      if (idEl) idEl.textContent = order.id;
+      if (metaEl) metaEl.textContent = `Cliente: ${order.cliente} · ${order.fecha}`;
+      if (totalEl) totalEl.textContent = formatQ(order.total);
+
+      listEl.innerHTML = (order.items || []).map(i => {
+        const sub = Number(i.precio || 0) * Number(i.qty || 1);
+        const fallback = i.fallbackImg || svgPlaceholder(String(i.nombre || "Producto").slice(0, 14).toUpperCase(), i.codigo || "");
+        const thumbSrc = i.img || fallback;
+        return `
+          <div class="order-detail-item" onclick="openProductModal('${esc(i.codigo)}')">
+            <div class="order-detail-thumb">
+              <img src="${esc(thumbSrc)}" alt="${esc(i.nombre)}" onerror="this.onerror=null;this.src='${fallback}';" />
+            </div>
+            <div class="order-detail-info">
+              <div class="order-detail-code">${esc(i.codigo || "")}</div>
+              <div class="order-detail-name">${esc(i.nombre || "")}</div>
+              <div class="order-detail-meta">Cantidad: ${i.qty}${i.talla ? " · Talla " + esc(i.talla) : ""} · Unitario: ${formatQ(i.precio)}</div>
+              <div class="order-detail-sub">Subtotal: ${formatQ(sub)}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      modal.classList.add("show");
+      syncBodyScrollLock();
+      pushBackState("orderDetail");
+      listEl.scrollTop = 0;
+    }
+
+    function closeOrderDetailModal() {
+      const modal = document.getElementById("orderDetailModal");
+      if (modal) modal.classList.remove("show");
+      syncBodyScrollLock();
+    }
+
     function syncBodyScrollLock() {
-      const ids = ["lightboxModal", "nameModal", "productModal", "cartModal", "ordersModal"];
+      const ids = ["lightboxModal", "stockLimitModal", "nameModal", "productModal", "orderDetailModal", "cartModal", "ordersModal"];
       const anyOpen = ids.some(id => {
         const el = document.getElementById(id);
         return el && el.classList.contains("show");
@@ -4059,10 +4480,14 @@
     function closeTopOpenView() {
       const lb = document.getElementById("lightboxModal");
       if (lb && lb.classList.contains("show")) { closeLightbox(); return true; }
+      const sl = document.getElementById("stockLimitModal");
+      if (sl && sl.classList.contains("show")) { closeStockLimitModal(); return true; }
       const nm = document.getElementById("nameModal");
       if (nm && nm.classList.contains("show")) { closeNameModal(); return true; }
       const pm = document.getElementById("productModal");
       if (pm && pm.classList.contains("show")) { closeProductModal(); return true; }
+      const od = document.getElementById("orderDetailModal");
+      if (od && od.classList.contains("show")) { closeOrderDetailModal(); return true; }
       const cm = document.getElementById("cartModal");
       if (cm && cm.classList.contains("show")) { closeCartModal(); return true; }
       const om = document.getElementById("ordersModal");
@@ -4103,10 +4528,6 @@
         loadLocal();
         updateBadges();
         setupNameModalKeyboardFix();
-        const modalBody = document.getElementById("productModalBody");
-        if (modalBody) {
-          modalBody.addEventListener("scroll", updateModalScrollHint, { passive: true });
-        }
         loadInventory(false);
       } catch (e) {
         const loading = document.getElementById("loadingState");
