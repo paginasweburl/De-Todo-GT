@@ -2,13 +2,13 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>De Todo.gt · Catálogo en línea</title>
   <script>
     /* Detección inicial de tema (por defecto oscuro, respeta cambio manual) */
     (function () {
       try {
-        var saved = localStorage.getItem("detodogt_theme");
+        var saved = window.localStorage ? window.localStorage.getItem("detodogt_theme") : null;
         var theme = (saved === "dark" || saved === "light") ? saved : "dark";
         document.documentElement.setAttribute("data-theme", theme);
       } catch (e) {
@@ -76,7 +76,7 @@
       padding-bottom: 110px;
     }
 
-    /* Bloqueo limpio solo con overflow (sin position: fixed en body) */
+    /* Bloqueo limpio solo con overflow (sin position: fixed en body para estabilidad en Samsung Internet y Brave) */
     html.modal-open,
     body.modal-open {
       overflow: hidden !important;
@@ -1172,11 +1172,13 @@
       display: none;
       align-items: flex-end;
       justify-content: center;
+      padding-top: calc(env(safe-area-inset-top, 0px) + 12px);
+      padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
     }
 
     .modal-backdrop.center {
       align-items: center;
-      padding: 16px;
+      padding: calc(env(safe-area-inset-top, 0px) + 16px) 16px calc(env(safe-area-inset-bottom, 0px) + 16px);
     }
 
     .modal-backdrop.show {
@@ -1196,7 +1198,7 @@
 
     #nameModal.is-keyboard-open {
       align-items: flex-start;
-      padding-top: 24px;
+      padding-top: calc(env(safe-area-inset-top, 0px) + 20px);
       padding-bottom: 16px;
       overflow-y: auto;
       height: 100dvh;
@@ -1205,7 +1207,7 @@
     @media (max-width: 640px) {
       #nameModal.show {
         align-items: flex-start;
-        padding-top: 24px;
+        padding-top: calc(env(safe-area-inset-top, 0px) + 20px);
         padding-bottom: 16px;
         overflow-y: auto;
         height: 100dvh;
@@ -1223,9 +1225,10 @@
       position: relative;
       width: 100%;
       max-width: 520px;
-      max-height: 92vh;
+      max-height: 85vh;
+      max-height: calc(100dvh - 24px);
       background: var(--card);
-      border-radius: 24px 24px 0 0;
+      border-radius: 24px;
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -1395,7 +1398,7 @@
 
     .detail-img-box img {
       width: 100%;
-      height: 270px;
+      height: 240px;
       object-fit: contain;
       background: var(--surface-muted);
       display: block;
@@ -1671,7 +1674,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
-      padding: 14px;
+      padding: calc(env(safe-area-inset-top, 0px) + 14px) 14px calc(env(safe-area-inset-bottom, 0px) + 14px);
       user-select: none;
     }
 
@@ -2145,7 +2148,7 @@
     /* TOAST */
     .toast {
       position: fixed;
-      top: 16px;
+      top: calc(env(safe-area-inset-top, 0px) + 16px);
       left: 50%;
       transform: translateX(-50%);
       z-index: 100;
@@ -2635,7 +2638,7 @@
     </div>
   </div>
 
-  <!-- MODAL NOMBRE CLIENTE -->
+  <!-- MODAL NOMBRE CLIENTE (sin botón Cancelar; usa ✕ y opción sin nombre con leyenda) -->
   <div id="nameModal" class="modal-backdrop center">
     <div class="modal-sheet small">
       <div class="modal-header">
@@ -2743,6 +2746,8 @@
     let lastInventoryFetchTs = 0;
     let pendingWaAction = null;
     let pendingStockLimitContext = null;
+    const memoryStorage = Object.create(null);
+    let storageBlockedNotified = false;
 
     const MOON_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
       <circle cx="12" cy="12" r="10.5" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
@@ -2763,6 +2768,31 @@
       </g>
     </svg>`;
 
+    /* Respaldo seguro en memoria cuando el navegador bloquea o restringe localStorage */
+    function readStorageItem(key) {
+      try {
+        if (window.localStorage) {
+          const val = window.localStorage.getItem(key);
+          if (val !== null) {
+            memoryStorage[key] = val;
+            return val;
+          }
+        }
+      } catch (e) {}
+      return Object.prototype.hasOwnProperty.call(memoryStorage, key) ? memoryStorage[key] : null;
+    }
+
+    function writeStorageItem(key, value) {
+      memoryStorage[key] = value;
+      try {
+        if (window.localStorage) {
+          window.localStorage.setItem(key, value);
+          return true;
+        }
+      } catch (e) {}
+      return false;
+    }
+
     function updateThemeUI(theme) {
       const icon = document.getElementById("themeToggleIcon");
       const btn = document.getElementById("themeToggleBtn");
@@ -2777,7 +2807,7 @@
     function initTheme() {
       let theme = "dark";
       try {
-        const saved = localStorage.getItem(STORAGE_KEYS.theme);
+        const saved = readStorageItem(STORAGE_KEYS.theme);
         if (saved === "dark" || saved === "light") {
           theme = saved;
         }
@@ -2790,9 +2820,7 @@
       const current = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
       const next = current === "dark" ? "light" : "dark";
       document.documentElement.setAttribute("data-theme", next);
-      try {
-        localStorage.setItem(STORAGE_KEYS.theme, next);
-      } catch (e) {}
+      writeStorageItem(STORAGE_KEYS.theme, next);
       updateThemeUI(next);
       showToast(next === "dark" ? "Modo oscuro activado" : "Modo claro activado");
     }
@@ -2861,7 +2889,7 @@
       el.textContent = msg;
       el.classList.add("show");
       clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+      window.__toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
     }
 
     function scrollToTop() {
@@ -3042,30 +3070,38 @@
 
     function loadLocal() {
       try {
-        const c = JSON.parse(localStorage.getItem(STORAGE_KEYS.cart) || "[]");
+        const c = JSON.parse(readStorageItem(STORAGE_KEYS.cart) || "[]");
         state.cart = Array.isArray(c) ? c : [];
       } catch (e) { state.cart = []; }
       try {
-        const o = JSON.parse(localStorage.getItem(STORAGE_KEYS.orders) || "[]");
+        const o = JSON.parse(readStorageItem(STORAGE_KEYS.orders) || "[]");
         state.orders = Array.isArray(o) ? o : [];
       } catch (e) { state.orders = []; }
       try {
-        const f = JSON.parse(localStorage.getItem(STORAGE_KEYS.featured) || "null");
+        const f = JSON.parse(readStorageItem(STORAGE_KEYS.featured) || "null");
         state.featured = Array.isArray(f) ? f : ["DTG-100", "DTG-101"];
       } catch (e) { state.featured = ["DTG-100", "DTG-101"]; }
       try {
-        const h = JSON.parse(localStorage.getItem(STORAGE_KEYS.hiddenFeatured) || "[]");
+        const h = JSON.parse(readStorageItem(STORAGE_KEYS.hiddenFeatured) || "[]");
         state.hiddenFeatured = Array.isArray(h) ? h : [];
       } catch (e) { state.hiddenFeatured = []; }
     }
 
-    function saveLocal() {
+    function saveLocal(notifyIfBlocked) {
+      let allPersisted = true;
       try {
-        localStorage.setItem(STORAGE_KEYS.cart, JSON.stringify(state.cart));
-        localStorage.setItem(STORAGE_KEYS.orders, JSON.stringify(state.orders));
-        localStorage.setItem(STORAGE_KEYS.featured, JSON.stringify(state.featured));
-        localStorage.setItem(STORAGE_KEYS.hiddenFeatured, JSON.stringify(state.hiddenFeatured || []));
-      } catch (e) {}
+        if (!writeStorageItem(STORAGE_KEYS.cart, JSON.stringify(state.cart))) allPersisted = false;
+        if (!writeStorageItem(STORAGE_KEYS.orders, JSON.stringify(state.orders))) allPersisted = false;
+        if (!writeStorageItem(STORAGE_KEYS.featured, JSON.stringify(state.featured))) allPersisted = false;
+        if (!writeStorageItem(STORAGE_KEYS.hiddenFeatured, JSON.stringify(state.hiddenFeatured || []))) allPersisted = false;
+      } catch (e) {
+        allPersisted = false;
+      }
+      if (!allPersisted && notifyIfBlocked && !storageBlockedNotified) {
+        storageBlockedNotified = true;
+        showToast("Aviso: tu navegador restringe el guardado permanente; se mantiene en esta sesión");
+      }
+      return allPersisted;
     }
 
     function updateBadges() {
@@ -3215,7 +3251,7 @@
         }
         msg = "Agregado a destacados en este dispositivo";
       }
-      saveLocal();
+      saveLocal(false);
       applyFilters({ skipAutoScroll: true });
       if (state.currentProduct && state.currentProduct.codigo === codigo) {
         updateModalStar();
@@ -3908,6 +3944,7 @@
     function closeProductModal() {
       const modal = document.getElementById("productModal");
       const hint = document.getElementById("mScrollHint");
+      state.activePhotoIdx = 0;
       if (hint) hint.classList.remove("show");
       if (modal) {
         const modalBody = modal.querySelector(".modal-body");
@@ -3964,6 +4001,7 @@
     function closeLightbox() {
       const lb = document.getElementById("lightboxModal");
       if (lb) lb.classList.remove("show");
+      renderModalGallery();
       syncBodyScrollLock();
     }
 
@@ -4007,7 +4045,7 @@
               existing.qty = avail;
               existing.existencias = p.existencias;
               existing.tipoEspecial = specialTag;
-              saveLocal();
+              saveLocal(false);
               updateBadges();
               renderCart();
               showToast("Ajustado a " + avail + (avail === 1 ? " unidad disponible" : " unidades disponibles"));
@@ -4037,7 +4075,7 @@
                 tipoEspecial: specialTag,
                 qty: avail
               });
-              saveLocal();
+              saveLocal(false);
               updateBadges();
               renderCart();
               showToast("Agregado (" + avail + "): " + p.nombre);
@@ -4058,7 +4096,7 @@
           qty: addQty
         });
       }
-      saveLocal();
+      saveLocal(false);
       updateBadges();
       showToast("Agregado (" + addQty + "): " + p.nombre);
     }
@@ -4083,7 +4121,7 @@
             size: item.talla || "",
             onTakeAvailable: function (avail) {
               item.qty = avail;
-              saveLocal();
+              saveLocal(false);
               updateBadges();
               renderCart();
             }
@@ -4093,14 +4131,14 @@
       }
       item.qty += delta;
       if (item.qty <= 0) state.cart = state.cart.filter(i => i.key !== key);
-      saveLocal();
+      saveLocal(false);
       updateBadges();
       renderCart();
     }
 
     function removeItem(key) {
       state.cart = state.cart.filter(i => i.key !== key);
-      saveLocal();
+      saveLocal(false);
       updateBadges();
       renderCart();
     }
@@ -4295,12 +4333,12 @@
       });
 
       state.cart = [];
-      saveLocal();
+      const persisted = saveLocal(true);
       updateBadges();
       renderCart();
       closeNameModal();
       closeCartModal();
-      showToast("Pedido guardado en Mis pedidos");
+      showToast(persisted ? "Pedido guardado en Mis pedidos" : "Pedido registrado en esta sesión");
 
       window.open("https://wa.me/" + WA_PHONE + "?text=" + encodeURIComponent(msg), "_blank", "noopener,noreferrer");
     }
@@ -4398,7 +4436,7 @@
 
     function clearOrders() {
       state.orders = [];
-      saveLocal();
+      saveLocal(false);
       updateBadges();
       openOrdersModal();
       showToast("Historial limpiado");
@@ -4410,7 +4448,7 @@
         event.preventDefault();
       }
       state.orders = state.orders.filter(o => o.id !== orderId);
-      saveLocal();
+      saveLocal(false);
       updateBadges();
       openOrdersModal();
       showToast("Pedido eliminado");
