@@ -4,6 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>De Todo.gt · Catálogo en línea</title>
+  <meta name="description" content="Explora nuestro catálogo en línea y envía tu pedido por WhatsApp." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="De Todo.gt" />
+  <meta property="og:title" content="De Todo.gt · Catálogo en línea" />
+  <meta property="og:description" content="Explora nuestro catálogo en línea y envía tu pedido por WhatsApp." />
+  <meta property="og:image" content="https://paginasweburl.github.io/De-Todo-GT/Logo_DeTodoGT_Limpio.png" />
+  <meta property="og:url" content="https://paginasweburl.github.io/De-Todo-GT/" />
+  <link rel="icon" href="https://paginasweburl.github.io/De-Todo-GT/Logo_DeTodoGT_Limpio.png" />
   <script>
     /* Detección inicial de tema (por defecto oscuro, respeta cambio manual) */
     (function () {
@@ -223,6 +231,26 @@
       font-weight: 600;
       color: var(--muted);
       white-space: nowrap;
+    }
+
+    .share-store-btn {
+      text-align: center;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: fit-content;
+      margin-top: 4px;
+      padding: 3px 8px;
+      border-radius: 8px;
+      font-size: 9.5px;
+      font-weight: 800;
+      line-height: 1.15;
+      border: 1px solid rgba(37, 211, 102, 0.45);
+      background: rgba(37, 211, 102, 0.12);
+      color: var(--green);
+      text-decoration: none;
+      cursor: pointer;
     }
 
     .orders-btn {
@@ -2409,6 +2437,10 @@
         <div class="brand-text">
           <div class="brand-title"><span class="t-blue">De Todo</span><span class="t-green">.gt</span></div>
           <div class="brand-sub">Catálogo en línea</div>
+          <button type="button" class="share-store-btn" onclick="event.stopPropagation(); shareStoreWhatsApp();" aria-label="Recomienda nuestra tienda en línea">
+            <span>Recomienda nuestra</span>
+            <span>tienda en línea</span>
+          </button>
         </div>
       </div>
 
@@ -2706,7 +2738,7 @@
         </div>
       </div>
       <button id="mScrollHint" type="button" class="modal-scroll-hint" onclick="scrollProductModalToBottom()" aria-label="Desliza para pedir">
-        <span>↓</span><span>Para pedir desliza hacia abajo</span>
+        <span>↓</span><span>Para pedir desliza para abajo</span>
       </button>
     </div>
   </div>
@@ -3030,7 +3062,7 @@
       const isDark = theme === "dark";
       if (icon) icon.innerHTML = isDark ? SUN_SVG : MOON_SVG;
       if (btn) {
-        btn.setAttribute("aria-label", isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro");
+        btn.setAttribute("aria-label", isDark ? "Cambiar a modo claro" : "Cambiar a modo claro");
         btn.title = isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro";
       }
     }
@@ -3125,6 +3157,11 @@
 
     function scrollToTop() {
       window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function shareStoreWhatsApp() {
+      const msg = "¡Hola! Te recomiendo esta tienda en línea: De Todo.gt 🛍️\nMira su catálogo aquí:\nhttps://paginasweburl.github.io/De-Todo-GT/";
+      window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank", "noopener,noreferrer");
     }
 
     function scrollSearchToTop() {
