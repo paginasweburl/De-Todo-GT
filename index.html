@@ -9,7 +9,7 @@
   <meta property="og:site_name" content="De Todo.gt" />
   <meta property="og:title" content="De Todo.gt · Catálogo en línea" />
   <meta property="og:description" content="Explora nuestro catálogo en línea y envía tu pedido por WhatsApp." />
- <meta property="og:image" content="https://paginasweburl.github.io/De-Todo-GT/1797391737008.jpg" />
+  <meta property="og:image" content="https://paginasweburl.github.io/De-Todo-GT/1797391737008.jpg" />
   <meta property="og:url" content="https://paginasweburl.github.io/De-Todo-GT/" />
   <link rel="icon" href="https://paginasweburl.github.io/De-Todo-GT/Logo_DeTodoGT_Limpio.png" />
   <script>
@@ -987,10 +987,8 @@
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
     }
+
     /* MUESTRA DE COLOR CIRCULAR (PALETA DE HASTA 2 COLORES, MITAD Y MITAD SIN ARO INTERNO) */
     .color-swatch-dot {
       display: inline-block;
@@ -2480,6 +2478,8 @@
       </form>
 
       <div id="categoryRow" class="cat-row"></div>
+      <!-- Submenú dinámico de Subcategoria debajo de la categoría activa -->
+      <div id="subcategoryRow" class="cat-row" style="display:none;"></div>
 
       <!-- Fila: Próximamente | Bajo pedido -->
       <div id="webStatusRow" class="pill-grid">
@@ -2875,6 +2875,7 @@
       products: [],
       categories: ["Todo"],
       category: "Todo",
+      subcategoria: "",
       webStatus: "",
       cart: [],
       orders: [],
@@ -3166,7 +3167,7 @@
 
     function scrollSearchToTop() {
       const searchEl = document.getElementById("searchInput");
-      const hasFilters = state.category !== "Todo" || Boolean(state.webStatus) || ((searchEl ? searchEl.value : "").trim().length >= 3);
+      const hasFilters = state.category !== "Todo" || Boolean(state.subcategoria) || Boolean(state.webStatus) || ((searchEl ? searchEl.value : "").trim().length >= 3);
       if (hasFilters) {
         window.scrollTo({ top: 0, behavior: "smooth" });
         return;
@@ -3252,6 +3253,7 @@
 
         const codigo = get(["Codigo", "SKU", "ID"]) || ("DTG-" + (idx + 1));
         const categoria = get(["Categoria"]) || "General";
+        const subcategoria = get(["Subcategoria", "Sub_Categoria", "Subcategorias", "SubCategoria"]);
         const nombre = get(["Producto", "Nombre", "Articulo"]);
         if (!nombre) return null;
 
@@ -3291,6 +3293,7 @@
           tipoRegistro: get(["Tipo_Registro", "TipoRegistro"]),
           codigo,
           categoria,
+          subcategoria,
           nombre,
           precio,
           tallas,
@@ -3317,6 +3320,7 @@
           const group = {
             codigo: v.codigo,
             categoria: v.categoria,
+            subcategoria: v.subcategoria,
             nombre: v.nombre,
             precio: v.precio,
             tallas: v.tallas,
@@ -3339,6 +3343,7 @@
           const group = groupedMap.get(groupKey);
           group.variants.push(v);
           if (v.esDestacadoCsv) group.esDestacadoCsv = true;
+          if (!group.subcategoria && v.subcategoria) group.subcategoria = v.subcategoria;
           if (!group.disponibilidadWeb && v.disponibilidadWeb) group.disponibilidadWeb = v.disponibilidadWeb;
           if (!group.descripcion && v.descripcion) group.descripcion = v.descripcion;
           if (!group.medidas && v.medidas) group.medidas = v.medidas;
@@ -3359,6 +3364,7 @@
         group.fallbackImg = primary.fallbackImg;
         group.existencias = primary.existencias;
         group.estado = primary.estado;
+        if (primary.subcategoria) group.subcategoria = primary.subcategoria;
         if (primary.disponibilidadWeb) group.disponibilidadWeb = primary.disponibilidadWeb;
         if (primary.medidas) group.medidas = primary.medidas;
         if (primary.descripcion) group.descripcion = primary.descripcion;
@@ -3474,9 +3480,9 @@
         state.orders = Array.isArray(o) ? o : [];
       } catch (e) { state.orders = []; }
       try {
-        const f = JSON.parse(readStorageItem(STORAGE_KEYS.featured) || "null");
-        state.featured = Array.isArray(f) ? f : ["DTG-100", "DTG-101"];
-      } catch (e) { state.featured = ["DTG-100", "DTG-101"]; }
+        const f = JSON.parse(readStorageItem(STORAGE_KEYS.featured) || "[]");
+        state.featured = Array.isArray(f) ? f : [];
+      } catch (e) { state.featured = []; }
       try {
         const h = JSON.parse(readStorageItem(STORAGE_KEYS.hiddenFeatured) || "[]");
         state.hiddenFeatured = Array.isArray(h) ? h : [];
@@ -3623,6 +3629,39 @@
       return Boolean(prod && prod.esDestacadoCsv);
     }
 
+    function syncStarButtonsDom(codigo) {
+      const starred = isFeaturedCode(codigo);
+      const escapedCode = CSS.escape ? CSS.escape(codigo) : codigo.replace(/"/g, '\\"');
+      document.querySelectorAll(`.product-card[data-codigo="${escapedCode}"] .card-star-btn`).forEach(btn => {
+        btn.classList.toggle("is-featured", starred);
+        btn.textContent = starred ? "★" : "☆";
+        btn.setAttribute("aria-label", starred ? "Quitar de Destacados" : "Agregar a Destacados");
+      });
+    }
+
+    function refreshFeaturedSectionDom() {
+      const featuredSection = document.getElementById("featuredSection");
+      const featuredCountEl = document.getElementById("featuredCount");
+      const featuredGridEl = document.getElementById("featuredGrid");
+      if (!featuredSection) return;
+
+      const visibleProducts = state.products.filter(p => !isOutOfStock(p));
+      const featuredList = visibleProducts.filter(p => isFeaturedCode(p.codigo));
+
+      if (featuredList.length > 0) {
+        featuredSection.classList.remove("hidden");
+        if (featuredCountEl) {
+          featuredCountEl.textContent = featuredList.length + (featuredList.length === 1 ? " producto" : " productos");
+        }
+        if (featuredGridEl) {
+          featuredGridEl.innerHTML = featuredList.map(p => buildProductCard(p, true)).join("");
+        }
+      } else {
+        featuredSection.classList.add("hidden");
+        if (featuredGridEl) featuredGridEl.innerHTML = "";
+      }
+    }
+
     function toggleFeaturedByCode(codigo, event) {
       if (event) {
         event.stopPropagation();
@@ -3648,7 +3687,8 @@
         msg = "Agregado a destacados en este dispositivo";
       }
       saveLocal(false);
-      applyFilters({ skipAutoScroll: true });
+      syncStarButtonsDom(codigo);
+      refreshFeaturedSectionDom();
       if (state.currentProduct && state.currentProduct.codigo === codigo) {
         updateModalStar();
       }
@@ -3674,12 +3714,20 @@
       btn.title = starred ? "Quitar de Destacados" : "Agregar a Destacados";
     }
 
-    /* Gestión de rotación quirúrgica cada 10s (solo imagen y precio si cambia) y pausa/reinicio al mantener presionada la tarjeta */
-    function getOrInitCardRotation(codigo, rotatableList) {
+    /* Gestión de rotación quirúrgica cada 10s (solo imagen, color y precio si cambia) y pausa/reinicio al mantener presionada la tarjeta */
+    function getOrInitCardRotation(codigo, rotatableList, productObj) {
       const total = rotatableList.length;
       if (!cardRotationState[codigo]) {
+        let initialPos = 0;
+        if (total > 0 && productObj && Array.isArray(productObj.variants)) {
+          const featuredVarIdx = productObj.variants.findIndex(v => v && v.esDestacadoCsv);
+          if (featuredVarIdx >= 0) {
+            const foundPos = rotatableList.findIndex(item => item.idx === featuredVarIdx);
+            if (foundPos >= 0) initialPos = foundPos;
+          }
+        }
         cardRotationState[codigo] = {
-          pos: 0,
+          pos: initialPos,
           lastTick: Date.now(),
           paused: false,
           holdTimer: null,
@@ -3737,7 +3785,7 @@
         state.products.forEach(p => {
           const rotatable = getRotatableColorVariants(p);
           if (rotatable.length <= 1) return;
-          const entry = getOrInitCardRotation(p.codigo, rotatable);
+          const entry = getOrInitCardRotation(p.codigo, rotatable, p);
           if (entry.paused) return;
           if (now - entry.lastTick >= 10000) {
             entry.pos = (entry.pos + 1) % rotatable.length;
@@ -3753,7 +3801,7 @@
       const p = state.products.find(x => x.codigo === codigo);
       if (!p) return;
       const rotatable = getRotatableColorVariants(p);
-      const entry = getOrInitCardRotation(codigo, rotatable);
+      const entry = getOrInitCardRotation(codigo, rotatable, p);
 
       /* Pausar de inmediato mientras mantiene presionado para que no cambie de color/foto */
       entry.paused = true;
@@ -3817,7 +3865,7 @@
       const rotatable = getRotatableColorVariants(p);
       let variantIdxToOpen = 0;
       if (rotatable.length > 0) {
-        const rotEntry = getOrInitCardRotation(codigo, rotatable);
+        const rotEntry = getOrInitCardRotation(codigo, rotatable, p);
         variantIdxToOpen = rotatable[rotEntry.pos].idx;
       } else {
         const avail = getAvailableVariants(p);
@@ -3836,7 +3884,7 @@
       let activeVariant = p;
       let activePos = 0;
       if (rotatable.length > 0) {
-        const entry = getOrInitCardRotation(p.codigo, rotatable);
+        const entry = getOrInitCardRotation(p.codigo, rotatable, p);
         activePos = entry.pos;
         activeVariant = rotatable[activePos].v;
       } else {
@@ -3940,8 +3988,105 @@
       `;
     }
 
+    function getProductSubcategories(p) {
+      if (!p) return [];
+      const list = [];
+      const seen = new Set();
+      const addVal = val => {
+        const clean = String(val || "").trim();
+        if (!clean) return;
+        const k = normKey(clean);
+        if (k && !seen.has(k)) {
+          seen.add(k);
+          list.push(clean);
+        }
+      };
+      addVal(p.subcategoria);
+      if (Array.isArray(p.variants)) {
+        p.variants.forEach(v => addVal(v && v.subcategoria));
+      }
+      return list;
+    }
+
+    function productMatchesSubcategoria(p, targetSub) {
+      if (!targetSub) return true;
+      const targetKey = normKey(targetSub);
+      if (!targetKey) return true;
+      const subs = getProductSubcategories(p);
+      return subs.some(s => normKey(s) === targetKey);
+    }
+
+    function renderSubcategoryRow(isSearching) {
+      const subRow = document.getElementById("subcategoryRow");
+      if (!subRow) return;
+
+      const isArreglos = state.category === "Arreglos";
+      const isSpecificCat = !isSearching && state.category !== "Todo" && !isArreglos;
+
+      if (!isSpecificCat) {
+        state.subcategoria = "";
+        subRow.style.display = "none";
+        subRow.innerHTML = "";
+        return;
+      }
+
+      const catVisibleProducts = state.products.filter(
+        p => !isOutOfStock(p) && p.categoria === state.category
+      );
+
+      if (!catVisibleProducts.length) {
+        state.subcategoria = "";
+        subRow.style.display = "none";
+        subRow.innerHTML = "";
+        return;
+      }
+
+      const uniqueSubs = [];
+      const seenKeys = new Set();
+      catVisibleProducts.forEach(p => {
+        getProductSubcategories(p).forEach(sub => {
+          const k = normKey(sub);
+          if (k && !seenKeys.has(k)) {
+            seenKeys.add(k);
+            uniqueSubs.push(sub);
+          }
+        });
+      });
+
+      if (!uniqueSubs.length) {
+        state.subcategoria = "";
+        subRow.style.display = "none";
+        subRow.innerHTML = "";
+        return;
+      }
+
+      if (state.subcategoria && !seenKeys.has(normKey(state.subcategoria))) {
+        state.subcategoria = "";
+      }
+
+      subRow.style.display = "flex";
+      subRow.innerHTML = uniqueSubs.map(sub => {
+        const active = Boolean(state.subcategoria) && normKey(state.subcategoria) === normKey(sub);
+        return `<button type="button" class="cat-chip ${active ? "active" : ""}" onclick="setSubcategoria('${esc(sub)}')">${esc(sub)}</button>`;
+      }).join("");
+    }
+
+    function setSubcategoria(sub) {
+      const clean = String(sub || "").trim();
+      if (!clean) return;
+      if (state.subcategoria && normKey(state.subcategoria) === normKey(clean)) {
+        state.subcategoria = "";
+      } else {
+        state.subcategoria = clean;
+      }
+      renderFilters();
+      applyFilters();
+    }
+
     function renderFilters() {
       try {
+        const searchEl = document.getElementById("searchInput");
+        const isSearching = ((searchEl ? searchEl.value : "").trim().length >= 3);
         const isArreglos = state.category === "Arreglos";
         const isWebFilter = state.webStatus === "Próximamente" || state.webStatus === "Bajo pedido";
         const isSpecificCat = state.category !== "Todo" && !isArreglos;
@@ -3966,6 +4111,7 @@
           catsToShow = ["Todo", ...availableCats];
           if (state.category !== "Todo" && !availableCats.includes(state.category)) {
             state.category = "Todo";
+            state.subcategoria = "";
           }
         } else {
           catsToShow = state.categories;
@@ -3979,6 +4125,8 @@
           }).join("");
         }
 
+        renderSubcategoryRow(isSearching);
+
         if (pillProx) pillProx.classList.toggle("active-prox", state.webStatus === "Próximamente");
         if (pillBajo) pillBajo.classList.toggle("active-bajo", state.webStatus === "Bajo pedido");
         if (btnArr) btnArr.classList.toggle("active-arr", isArreglos);
@@ -3989,7 +4137,10 @@
 
         if (!hasProx && state.webStatus === "Próximamente") state.webStatus = "";
         if (!hasBajo && state.webStatus === "Bajo pedido") state.webStatus = "";
-        if (!hasArr && state.category === "Arreglos") state.category = "Todo";
+        if (!hasArr && state.category === "Arreglos") {
+          state.category = "Todo";
+          state.subcategoria = "";
+        }
 
         if (pillProx) pillProx.style.display = hasProx ? "flex" : "none";
         if (pillBajo) pillBajo.style.display = hasBajo ? "flex" : "none";
@@ -4006,11 +4157,19 @@
     function setCategory(cat) {
       if (cat === "Arreglos") {
         state.category = state.category === "Arreglos" ? "Todo" : "Arreglos";
+        state.subcategoria = "";
         state.webStatus = "";
       } else if (cat === "Todo") {
         state.category = "Todo";
+        state.subcategoria = "";
       } else {
-        state.category = state.category === cat ? "Todo" : cat;
+        if (state.category === cat) {
+          state.category = "Todo";
+          state.subcategoria = "";
+        } else {
+          state.category = cat;
+          state.subcategoria = "";
+        }
       }
       renderFilters();
       applyFilters();
@@ -4021,7 +4180,10 @@
 
     function toggleWebStatus(st) {
       state.webStatus = state.webStatus === st ? "" : st;
-      if (state.category === "Arreglos") state.category = "Todo";
+      if (state.category === "Arreglos") {
+        state.category = "Todo";
+        state.subcategoria = "";
+      }
       renderFilters();
       applyFilters();
       if (state.webStatus) {
@@ -4039,6 +4201,7 @@
       const searchEl = document.getElementById("searchInput");
       if (searchEl) searchEl.value = "";
       state.category = "Todo";
+      state.subcategoria = "";
       state.webStatus = "";
       renderFilters();
       applyFilters();
@@ -4056,12 +4219,17 @@
         if (clearBtn) clearBtn.classList.toggle("show", rawQ.length > 0);
 
         const catRow = document.getElementById("categoryRow");
+        const subRow = document.getElementById("subcategoryRow");
         const webStatusRow = document.getElementById("webStatusRow");
         const arreglosRow = document.getElementById("arreglosRow");
         const clearFiltersWrap = document.getElementById("clearFiltersWrap");
 
         if (isSearching) {
           if (catRow) catRow.style.display = "none";
+          if (subRow) {
+            subRow.style.display = "none";
+            subRow.innerHTML = "";
+          }
           if (webStatusRow) webStatusRow.style.display = "none";
           if (arreglosRow) arreglosRow.style.display = "none";
           if (clearFiltersWrap) clearFiltersWrap.classList.remove("show");
@@ -4069,9 +4237,9 @@
           renderFilters();
         }
 
-        const hasFilters = state.category !== "Todo" || Boolean(state.webStatus) || isSearching;
+        const hasFilters = state.category !== "Todo" || Boolean(state.subcategoria) || Boolean(state.webStatus) || isSearching;
         if (!isSearching && clearFiltersWrap) {
-          clearFiltersWrap.classList.toggle("show", state.category !== "Todo" || Boolean(state.webStatus));
+          clearFiltersWrap.classList.toggle("show", state.category !== "Todo" || Boolean(state.subcategoria) || Boolean(state.webStatus));
         }
 
         const heroSection = document.getElementById("heroSection");
@@ -4144,6 +4312,9 @@
 
           const titleParts = [];
           if (state.category !== "Todo") titleParts.push(state.category);
+          if (state.subcategoria && !isSearching && state.category !== "Todo" && state.category !== "Arreglos") {
+            titleParts.push(state.subcategoria);
+          }
           if (state.webStatus) titleParts.push(state.webStatus);
           if (isSearching) titleParts.push('"' + rawQ + '"');
           const filteredTitleEl = document.getElementById("filteredTitle");
@@ -4165,8 +4336,11 @@
             const matchCat = state.category === "Todo"
               ? true
               : (state.category === "Arreglos" ? isArreglo(p) : p.categoria === state.category);
+            const matchSub = (!isSearching && state.category !== "Todo" && state.category !== "Arreglos" && state.subcategoria)
+              ? productMatchesSubcategoria(p, state.subcategoria)
+              : true;
             const matchWeb = !state.webStatus || p.disponibilidadWeb === state.webStatus;
-            return matchQ && matchCat && matchWeb;
+            return matchQ && matchCat && matchSub && matchWeb;
           });
 
           const filteredCountEl = document.getElementById("filteredCount");
